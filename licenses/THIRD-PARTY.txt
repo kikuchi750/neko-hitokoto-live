@@ -1,4 +1,4 @@
-ねこのひとこと が同梱している第三者のソフトウェアとモデル、および判定の根拠にした研究
+ねこのひとこと・いぬのひとこと が同梱している第三者のソフトウェアとモデル、および判定の根拠にした研究
 
 ■ ソフトウェア
 
@@ -17,7 +17,7 @@ Apache License 2.0 の全文は Apache-2.0.txt にあります。
 
 ■ モデル
 
-EfficientDet-Lite0 (models/cat.tflite) 猫の位置の検出
+EfficientDet-Lite0 (models/cat.tflite) 猫・犬の位置の検出
   Apache License 2.0.
   https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite
 
@@ -42,7 +42,21 @@ Cat Facial Landmarks (CatFLW, 48 points)
       International Journal of Computer Vision.
   Tech4Animals Lab, University of Haifa. https://github.com/martvelge/CatFLW
 
-■ 判定の根拠にした主な研究（サインの意味と「根拠 強・中・弱」）
+Dog Facial Landmarks (DogFLW, 46 points)
+  models/dog-face-box.tflite    （元の名前 dog_face_localizer.tflite）
+  models/dog-face-points.tflite （元の名前 dog_face_landmarks_full.tflite）
+  作者 Hugo Cornellier. https://huggingface.co/hugocornellier/dog-face-landmarks
+  ライセンス: Creative Commons Attribution-NonCommercial 4.0 International
+  (CC BY-NC 4.0) https://creativecommons.org/licenses/by-nc/4.0/
+  変更: ファイル名のみ。中身は配布元と同一です。
+  非商用の利用に限られます（猫の顔のモデルと同じ扱いです）。
+  このモデルは DogFLW データセットで学習されています:
+    Martvel, G., Abele, G., Bremhorst, A., Canori, C., Farhat, N., Pedretti, G.,
+      Shimshoni, I., Zamansky, A. (2025). DogFLW: Dog Facial Landmarks in the
+      Wild Dataset. Scientific Reports 15, 21886.
+  Tech4Animals Lab, University of Haifa. https://github.com/martvelge/DogFLW
+
+■ 判定の根拠にした主な研究・猫（サインの意味と「根拠 強・中・弱」）
 
   声
     Nicastro & Owren (2003) J. Comp. Psychol. 117(1). 人はニャーから場面を当てられるか
@@ -71,6 +85,51 @@ Cat Facial Landmarks (CatFLW, 48 points)
   診療指針
     Rodan ら (2011, 2022) AAFP/ISFM のネコにやさしい診療の指針
     Steagall ら (2022) ISFM 急性痛の管理の指針
+
+■ 判定の根拠にした主な研究・犬
+
+  声
+    Yin & McCowan (2004) Animal Behaviour 68(2). 場面による吠え方の違い
+    Pongrácz ら (2005) J. Comp. Psychol. 119(2); Pongrácz ら (2006) Appl. Anim.
+      Behav. Sci. 100. 人は吠え声から場面と気持ちを当てられるか
+    Silva ら (2021) の追試. 国が違っても結果はほぼ同じ
+    Faragó ら (2017) Royal Society Open Science 4(5). うなり声と場面
+    Faragó ら (2014) Biology Letters 10(1). 声の長さ・高さと快不快の感じ方
+    Pongrácz ら (2017) Appl. Anim. Behav. Sci.; Marx ら (2021) Scientific Reports 11.
+      鼻鳴きと分離・ストレス
+    Siniscalchi ら (2018) Animals 8(8). 犬のコミュニケーションの総説
+  表情
+    Caeiro ら (2017) Scientific Reports 7. 場面ごとの顔の動き
+    Bremhorst ら (2019) Scientific Reports 9; (2022) Animal Cognition 25(1).
+      期待と欲求不満の表情、場面をまたいだ当たりやすさ
+    Kaminski ら (2017) Scientific Reports 7. 人が見ているときの表情
+    Gähwiler ら (2020) Scientific Reports 10. 花火のときの恐怖の表情
+    Pedretti ら (2023) Animal Cognition 26; (2024) Scientific Reports 14. 口をなめる・目をそらす
+  しっぽ
+    Quaranta ら (2007) Current Biology 17(6); Siniscalchi ら (2013) Current Biology 23(22).
+    Leonetti ら (2024) Biology Letters 20(1). しっぽを振る理由の総説
+  姿勢・動き
+    Bekoff (1995) Behaviour 132; Byosiere ら (2016) Behavioural Processes 125. 遊びのおじぎ
+    Beerda ら (1997, 1998, 1999). ストレスの行動サイン
+    Mariti ら (2017) J. Vet. Behav.; Firnkes ら (2017) J. Vet. Behav. 19. なだめの行動
+  人による読み取りの精度と偏り
+    Mariti ら (2012) J. Vet. Behav. 7(4); Tami & Gallagher (2009) Appl. Anim. Behav. Sci. 120;
+    Wan ら (2012) PLoS ONE 7(12); Bloom & Friedman (2013) Behavioural Processes 96;
+    Molinaro & Wynne (2025) Anthrozoös; Sexton ら (2023) Animals 13(14).
+  痛み
+    Reid ら (2007) Animal Welfare 16(S1). グラスゴー痛み尺度（短縮版）
+    Monteiro ら (2023) J. Small Anim. Pract. 64(4). WSAVA の痛みの指針
+    Gruen ら (2022) JAAHA 58(2). AAHA の痛みの管理の指針
+  呼吸・受診の目安
+    Rishniw ら (2012) Res. Vet. Sci. 93(2). 健康な犬の眠っているときの呼吸数
+    Ohad ら (2013) JAVMA 243(6); Porciello ら (2016) The Veterinary Journal 207.
+    Keene ら (2019) J. Vet. Intern. Med. 僧帽弁の病気の合意声明（ACVIM）
+    Hall ら (2020) Scientific Reports 10; Animals 10(8). 熱中症
+    Cornell University Riney Canine Health Center の飼い主向け資料（呼吸困難・胃拡張捻転・熱中症）
+    Merck Veterinary Manual（飼い主版）. 尿が出ないときの緊急性
+
+  吠え方の「速い・間があく」「濁った・澄んだ」を分けるしきい値は、
+  上の研究の傾向をもとにこのアプリが決めた値で、論文の値ではありません。
 
   このアプリは診断を行いません。表示は、研究で「その場面とよく一緒に
   見られた」サインからの推測です。

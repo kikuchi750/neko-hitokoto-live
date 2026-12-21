@@ -1,22 +1,41 @@
-// Follows the cat's box from the object detector: is exactly one cat in the
-// picture, is it keeping still, is a food bowl next to it.
+// Follows the animal's box from the object detector: is exactly one of them
+// in the picture, is it keeping still, is a food bowl next to it.
+/**
+ * The animals among what the detector saw, largest first. The detector calls
+ * small fluffy dogs cats and some cats dogs, and the person has already said
+ * which of the two is in front of the camera, so both names count; one animal
+ * reported under both names is counted once.
+ */
+export function animals(objects) {
+  const found = objects
+    .filter((o) => o.name === "cat" || o.name === "dog")
+    .sort((a, b) => b.w * b.h - a.w * a.h);
+  return found.filter((o, i) =>
+    found.slice(0, i).every((bigger) => {
+      const w = Math.min(o.x + o.w, bigger.x + bigger.w) - Math.max(o.x, bigger.x);
+      const h = Math.min(o.y + o.h, bigger.y + bigger.h) - Math.max(o.y, bigger.y);
+      return w <= 0 || h <= 0 || w * h < 0.5 * o.w * o.h;
+    }),
+  );
+}
+
 const centre = (b) => ({ x: b.x + b.w / 2, y: b.y + b.h / 2 });
 
 export class BodyTrack {
   constructor() {
-    this.frames = []; // { t, box } while exactly one cat is visible
-    this.bowl = 0; // consecutive looks with a bowl next to the cat
-    this.seen = -1e9; // last look with exactly one cat
+    this.frames = []; // { t, box } while exactly one is visible
+    this.bowl = 0; // consecutive looks with a bowl next to it
+    this.seen = -1e9; // last look with exactly one
   }
 
   /**
    * objects: what the detector saw, boxes as fractions of the picture.
    * Returns { cats, box, signs: [{ id, confidence, detail }] }. The detector
-   * misses the cat in single looks now and then, so `cats` only leaves 1
+   * misses the animal in single looks now and then, so `cats` only leaves 1
    * after a second without it.
    */
   add(objects, t) {
-    const cats = objects.filter((o) => o.name === "cat");
+    const cats = animals(objects);
     if (cats.length !== 1) {
       if (t - this.seen < 1000) return { cats: 1, box: null, signs: [] };
       this.frames = [];

@@ -2,8 +2,8 @@
 // what kind of sound the cat made, how long it was, how high, and whether the
 // pitch rose or fell. No DOM here, so the same code runs in tests.
 export const RATE = 16000;
-const HOP = 320; // 20 ms between pitch estimates
-const WIN = 480; // 30 ms analysis window
+export const HOP = 320; // 20 ms between pitch estimates
+export const WIN = 480; // 30 ms analysis window
 const MIN_HZ = 160;
 const MAX_HZ = 1600;
 const TAU_MAX = Math.ceil(RATE / MIN_HZ);
@@ -15,6 +15,16 @@ const HISTORY = RATE * 8;
  * from `start`. Returns { hz, clarity } with clarity 0..1, or null if silent.
  */
 export function pitch(x, start = 0) {
+  return pitchIn(x, start, TAU_MIN, TAU_MAX);
+}
+
+/**
+ * The same for any range of periods (in samples): `x` must hold
+ * WIN + tauMax + 1 samples from `start`.
+ */
+export function pitchIn(x, start, tauMin, tauMax) {
+  const TAU_MIN = tauMin;
+  const TAU_MAX = tauMax;
   const d = new Float32Array(TAU_MAX + 1);
   for (let tau = 1; tau <= TAU_MAX; tau++) {
     let sum = 0;
@@ -55,7 +65,7 @@ export function pitch(x, start = 0) {
   return { hz: RATE / tau, clarity: Math.max(0, 1 - bestValue) };
 }
 
-const median = (list) => {
+export const median = (list) => {
   if (!list.length) return 0;
   const s = [...list].sort((p, q) => p - q);
   return s[Math.floor(s.length / 2)];

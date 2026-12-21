@@ -2,10 +2,9 @@
 // watching, and shows what they point to.
 import { BodyTrack } from "./body.js";
 import { SignBoard } from "./board.js";
-import { FaceTrack } from "./expression.js";
-import { PARTS, SIGNS, read, voiceSigns } from "./read.js";
+import { PETS } from "./pets.js";
+import { PARTS } from "./read.js";
 import { Session, diagnostics } from "./session.js";
-import { VoiceAnalyzer } from "./voice.js";
 
 const $ = (id) => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -17,12 +16,21 @@ const el = (tag, props = {}, ...children) => {
 
 const PICK_LIFE = 120000;
 const BREATH_LIFE = 600000;
-const VOICE_LIFE = { meow: 9000, purr: 13000, hiss: 10000, growl: 10000, yowl: 10000 };
+
+// ---- which animal is read: chosen on the first screen, remembered ----
+const stored = (() => {
+  try {
+    return localStorage.getItem("pet");
+  } catch {
+    return null; // No storage (private browsing).
+  }
+})();
+let pet = PETS[params.get("pet")] || PETS[stored] || PETS.cat;
 
 const board = new SignBoard();
 let voice, body, face; // observers, renewed on every start
 let cats = 0;
-let lastCall = -1e9; // last time the cat was heard calling
+let lastCall = -1e9; // last time the animal was heard calling
 let shown = null; // the reading on screen
 let waiting = { key: "", count: 0 };
 let ticker = 0;
@@ -57,14 +65,6 @@ const NOTICES = {
   "no-vision": "映像の解析を使えないため、声とサインの選択だけで読みます。",
 };
 
-function describeCall(event) {
-  if (event.hz === null) return "";
-  const words = [`${event.duration.toFixed(1)}秒`, `約${Math.round(event.hz / 10) * 10}Hz`];
-  if (event.versusUsual !== null && Math.abs(event.versusUsual) >= 2)
-    words.push(event.versusUsual > 0 ? "いつもより高い" : "いつもより低い");
-  return words.join("・");
-}
-
 const session = new Session($("camera"), {
   status: (text) => status(text),
   progress(fraction) {
@@ -80,19 +80,12 @@ const session = new Session($("camera"), {
     const now = performance.now();
     sense("voice", "on");
     for (const event of voice.score(scores, t)) {
-      const sign = { confidence: event.confidence ?? 1 };
-      if (event.kind === "meow") {
-        lastCall = now;
-        board.replace(
-          "meow",
-          voiceSigns(event).map((id) => ({ ...sign, id, detail: describeCall(event) })),
-          now,
-          VOICE_LIFE.meow,
-        );
-      } else {
-        if (event.kind !== "purr") lastCall = now;
-        board.put("voice", { ...sign, id: event.kind }, now, VOICE_LIFE[event.kind]);
-      }
+      const { group, ids, detail, life, calling } = pet.heard(event);
+      if (calling) lastCall = now;
+      const signs = ids.map((id) => ({ id, confidence: event.confidence ?? 1, detail }));
+      // The newest call replaces the one before; other sounds add up.
+      if (group) board.replace(group, signs, now, life);
+      else for (const sign of signs) board.put("voice", sign, now, life);
     }
   },
   notice(kind) {
@@ -110,7 +103,7 @@ const session = new Session($("camera"), {
     cats = seen.cats;
     board.replace("body", seen.signs, performance.now(), 1500);
     sense("body", cats === 1 ? "on" : "wait");
-    status(cats === 1 ? "" : cats ? "1匹だけ映してください" : "猫を探しています");
+    status(cats === 1 ? "" : cats ? "1匹だけ映してください" : pet.text.searching);
     if (cats !== 1) drawMarks(null);
   },
   faceState(state, fraction) {
@@ -124,7 +117,10 @@ const session = new Session($("camera"), {
     for (const sign of signs)
       if (sign.id === "mouth-open")
         // Open for a while and not calling: worth a look at the breathing.
-        sign.long = t - sign.since >= 5000 && now - lastCall > 4000;
+        sign.long =
+          t - sign.since >= pet.face.longMouth &&
+          now - lastCall > 4000 &&
+          (!pet.face.longNeedsStill || board.has("body", "still"));
     board.replace("face", signs, now, 3000);
     const trusted = !!measure?.trusted;
     sense("face", trusted ? "on" : "wait", "顔");
@@ -149,7 +145,6 @@ const session = new Session($("camera"), {
 });
 
 // ---- landmarks drawn over the picture, so the person sees what is read ----
-const SHOWN_POINTS = [22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 4, 5, 38, 3, 8, 9, 39, 1, 17, 0, 46, 47];
 function drawMarks(points, view) {
   const canvas = $("marks");
   const scale = devicePixelRatio || 1;
@@ -163,7 +158,7 @@ function drawMarks(points, view) {
   g.clearRect(0, 0, width, height);
   if (!points || !view) return;
   g.fillStyle = getComputedStyle(canvas).getPropertyValue("--mark");
-  for (const i of SHOWN_POINTS) {
+  for (const i of pet.face.shown) {
     const x = ((points[i].x - view.x) / view.w) * width;
     const y = ((points[i].y - view.y) / view.h) * height;
     g.beginPath();
@@ -176,16 +171,18 @@ function drawMarks(points, view) {
 const BANDS = { strong: "サインがそろっています", maybe: "かもしれない", none: "" };
 
 function hintFor(reading, signs) {
-  const asleep =
-    signs.some((x) => x.id === "still") && signs.some((x) => x.id === "eyes-closed");
-  if (asleep && !signs.some((x) => SIGNS[x.id].part === "breath"))
+  const has = (id) => signs.some((x) => x.id === id);
+  const counted = signs.some((x) => pet.book.SIGNS[x.id].part === "breath");
+  if (pet.asleep(has) && !counted)
     return "眠っているようです。「呼吸」で1分あたりの回数を数えてみませんか。";
-  if (reading.band === "none")
+  if (reading.band === "none") {
+    if (pet.text.resting && has("still") && !has("mouth-open") && !counted)
+      return pet.text.resting;
     return signs.length
       ? "手がかりがまだ足りません。耳・しっぽ・姿勢を見てみましょう。"
-      : "猫の顔を正面から映すか、「サインを選ぶ」で見えたサインを教えてください。";
-  if (reading.voiceOnly)
-    return "声だけの手がかりです。耳やしっぽも合わせて見てください。";
+      : pet.text.empty;
+  }
+  if (reading.voiceOnly) return pet.text.voiceOnly;
   if (reading.band === "maybe" && reading.missing.length)
     return `${reading.missing.map((part) => PARTS[part]).join("・")}が分かると、もっと確かになります。`;
   return "";
@@ -222,7 +219,7 @@ function show(reading, signs) {
 function tick() {
   updatePicked();
   const signs = board.active(performance.now());
-  const reading = read(signs);
+  const reading = pet.book.read(signs);
   const key = [reading.state, reading.band, reading.alerts.map((a) => a.id)].join();
   const current = shown
     ? [shown.reading.state, shown.reading.band, shown.reading.alerts.map((a) => a.id)].join()
@@ -238,9 +235,10 @@ function tick() {
 const PICK_ORDER = ["tail", "posture", "action", "ears", "eyes", "mouth", "voice", "scene"];
 function buildSigns() {
   const groups = $("sign-groups");
+  groups.replaceChildren();
   for (const part of PICK_ORDER) {
     const list = el("div", { className: "picks" });
-    for (const [id, sign] of Object.entries(SIGNS)) {
+    for (const [id, sign] of Object.entries(pet.book.SIGNS)) {
       if (sign.part !== part || !sign.pick) continue;
       const button = el(
         "button",
@@ -262,7 +260,7 @@ function buildSigns() {
       };
       list.append(button);
     }
-    groups.append(el("h3", { textContent: PARTS[part] }), list);
+    if (list.children.length) groups.append(el("h3", { textContent: PARTS[part] }), list);
   }
 }
 function pickedIds() {
@@ -297,7 +295,7 @@ function fact(e) {
   );
 }
 function buildWhy() {
-  const { reading } = shown || { reading: read([]) };
+  const { reading } = shown || { reading: pet.book.read([]) };
   const verdict = el(
     "div",
     { className: "verdict" },
@@ -330,7 +328,7 @@ function buildWhy() {
       el("h3", { textContent: "まだ分かっていない部位" }),
       el("p", {
         className: "lead",
-        textContent: `${reading.missing.map((part) => PARTS[part]).join("・")}。しっぽと姿勢は「サインを選ぶ」で教えてください。耳と目は、顔を正面から映すと自動で読みます。`,
+        textContent: `${reading.missing.map((part) => PARTS[part]).join("・")}。${pet.text.missing}`,
       }),
     );
   if (reading.advice.length)
@@ -344,7 +342,7 @@ function buildWhy() {
       "ul",
       {},
       ...[
-        "研究で「その場面とよく一緒に見られた」サインからの推測です。猫の気持ちそのものを測ってはいません。",
+        pet.text.limit,
         "サインが見えないことは、痛みや不調がない証拠にはなりません。",
         "診断ではありません。心配なときは動物病院に相談してください。",
       ].map((text) => el("li", { textContent: text })),
@@ -441,9 +439,9 @@ $("clear-signs").onclick = () => {
 
 function start(source) {
   if (session.running) return;
-  voice = new VoiceAnalyzer();
+  voice = new pet.Voice();
   body = new BodyTrack();
-  face = new FaceTrack();
+  face = new pet.face.Track();
   board.clear();
   cats = 0;
   lastCall = -1e9;
@@ -458,7 +456,7 @@ function start(source) {
   updatePicked();
   tick();
   ticker = setInterval(tick, 400);
-  session.start(source);
+  session.start(source, pet);
 }
 $("start").onclick = () =>
   start(
@@ -487,4 +485,33 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) session.stop();
 });
 addEventListener("pagehide", () => session.stop());
-buildSigns();
+
+/** Makes `next` the animal that is read; only possible on the first screen. */
+function choose(next) {
+  pet = next;
+  document.documentElement.dataset.pet = pet.id;
+  document.title = pet.brand;
+  for (const option of document.querySelectorAll("#pets [role=radio]")) {
+    const on = option.dataset.pet === pet.id;
+    option.setAttribute("aria-checked", String(on));
+    option.tabIndex = on ? 0 : -1;
+  }
+  buildSigns();
+  try {
+    localStorage.setItem("pet", pet.id);
+  } catch {
+    // No storage: the choice lasts for this visit.
+  }
+}
+for (const option of document.querySelectorAll("#pets [role=radio]")) {
+  option.onclick = () => choose(PETS[option.dataset.pet]);
+  // Arrow keys move the choice, as in any group of radio buttons.
+  option.onkeydown = (e) => {
+    if (!/^Arrow/.test(e.key)) return;
+    e.preventDefault();
+    const other = PETS[pet.id === "cat" ? "dog" : "cat"];
+    choose(other);
+    document.querySelector(`#pets [data-pet="${other.id}"]`).focus();
+  };
+}
+choose(pet);

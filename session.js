@@ -1,8 +1,8 @@
 // One live session: camera or video file, microphone, and the on-device
 // models. It reports what it sees and hears through the handlers; it does not
 // decide what any of it means.
+import { animals } from "./body.js";
 import { fastSimdSupported, loadAssets, simdSupported } from "./assets.js";
-import { measure } from "./expression.js";
 import { FaceReader } from "./faces.js";
 
 const BASE = new URL("./", import.meta.url).href;
@@ -16,7 +16,7 @@ export function note(stage, detail = "") {
 }
 export function diagnostics() {
   return [
-    "ねこのひとこと 診断情報",
+    `ひとこと 診断情報（${document.documentElement.dataset.pet || ""}）`,
     navigator.userAgent,
     `画面 ${innerWidth}x${innerHeight} / 安全な接続 ${isSecureContext} / SIMD ${simdSupported()}`,
     ...log,
@@ -25,7 +25,8 @@ export function diagnostics() {
 addEventListener("error", (e) => note("window-error", e.message));
 addEventListener("unhandledrejection", (e) => note("rejection", e.reason));
 
-// Objects the detector reports. Everything except the cat is context only.
+// Objects the detector reports. Everything except the animal being read is
+// context only.
 const WATCH = [
   "cat",
   "dog",
@@ -113,10 +114,15 @@ export class Session {
     return !!this.run?.visionOk;
   }
 
-  async start(source = { type: "camera" }) {
+  /**
+   * pet: how the face of the animal being read is measured
+   *   { face: { box, points (model paths), count (landmarks), measure } }
+   */
+  async start(source, pet) {
     if (this.run) return;
     const r = (this.run = {
       source,
+      pet,
       abort: new AbortController(),
       ring: new Float32Array(RATE * 3),
       blocks: 0,
@@ -438,17 +444,15 @@ export class Session {
       }));
       const ms = performance.now() - t;
       r.lookErrors = 0;
-      // The largest cat, in pixels of the video, is where the face is sought.
-      const cat = objects
-        .filter((o) => o.name === "cat")
-        .sort((a, b) => b.w * b.h - a.w * a.h)[0];
-      r.cat = cat && {
+      // The largest one, in pixels of the video, is where the face is sought.
+      const found = animals(objects)[0];
+      r.subject = found && {
         t,
         box: {
-          x: rect.x + cat.x * rect.w,
-          y: rect.y + cat.y * rect.h,
-          w: cat.w * rect.w,
-          h: cat.h * rect.h,
+          x: rect.x + found.x * rect.w,
+          y: rect.y + found.y * rect.h,
+          w: found.w * rect.w,
+          h: found.h * rect.h,
         },
       };
       this.h.frame({ t, objects, ms });
@@ -476,8 +480,8 @@ export class Session {
       const name = `litert_wasm${(await fastSimdSupported()) ? "" : "_compat"}_internal`;
       const paths = [
         `lib/litert/${name}.wasm`,
-        "models/face-box.tflite",
-        "models/face-points.tflite",
+        r.pet.face.box,
+        r.pet.face.points,
       ];
       this.h.faceState("loading", 0);
       const files = await loadAssets(
@@ -486,7 +490,7 @@ export class Session {
         r.abort.signal,
       );
       if (!live()) return;
-      const reader = new FaceReader();
+      const reader = new FaceReader(r.pet.face.count);
       const accelerators = await reader.start(
         BASE,
         {
@@ -520,14 +524,14 @@ export class Session {
     const t = performance.now();
     let wait = 400;
     let report = { t, points: null, measure: null, view };
-    if (view && r.cat && t - r.cat.t < 1200 && !document.hidden) {
+    if (view && r.subject && t - r.subject.t < 1200 && !document.hidden) {
       try {
-        const result = await r.face.read(v, v.videoWidth, v.videoHeight, r.cat.box);
+        const result = await r.face.read(v, v.videoWidth, v.videoHeight, r.subject.box);
         if (this.run !== r) return;
         const took = performance.now() - t;
         if (result?.points) {
           report.points = result.points;
-          report.measure = measure(result.points, result.apart);
+          report.measure = r.pet.face.measure(result.points, result.apart);
         }
         report.ms = took;
         r.faceErrors = 0;
@@ -594,6 +598,6 @@ export class Session {
     if (r.fileUrl?.startsWith("blob:")) URL.revokeObjectURL(r.fileUrl);
     r.ring.fill(0);
     r.worker = r.detector = r.stream = r.mic = r.micSource = r.lock = null;
-    r.face = r.cat = null;
+    r.face = r.subject = null;
   }
 }

@@ -48,7 +48,9 @@ const grow = (b, by, dx = 0, dy = 0) => ({
 });
 
 export class FaceReader {
-  constructor() {
+  /** `count`: landmarks the network answers with (48 for cats, 46 for dogs). */
+  constructor(count = 48) {
+    this.count_ = count;
     this.worker = null;
     this.jobs = new Map();
     this.count = 0;
@@ -127,12 +129,12 @@ export class FaceReader {
     };
   }
 
-  /** The 48 landmarks of the face inside `crop`, in source pixels. */
+  /** The landmarks of the face inside `crop`, in source pixels. */
   async landmarks(source, sw, sh, crop) {
     if (!drawRegion(this.large, source, sw, sh, crop)) return null;
     const { values, ms } = await this.ask("points", this.large);
     const points = [];
-    for (let i = 0; i < 96; i += 2)
+    for (let i = 0; i < this.count_ * 2; i += 2)
       points.push({
         x: crop.x + values[i] * crop.w,
         y: crop.y + values[i + 1] * crop.h,
@@ -165,7 +167,7 @@ export class FaceReader {
         apart += Math.hypot(p.x - q.x, p.y - q.y);
         return { x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 };
       });
-      return { box, points, apart: apart / 48, ms: found.ms + a.ms + b.ms };
+      return { box, points, apart: apart / this.count_, ms: found.ms + a.ms + b.ms };
     } finally {
       this.busy = false;
     }

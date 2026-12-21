@@ -27,6 +27,22 @@ async function run(kind, rgba) {
 }
 
 /**
+ * Landmarks are spread over a face even when there is none in the picture.
+ * A graphics chip that cannot run the network answers with all of them on
+ * one spot (seen with the dog network in WebKit).
+ */
+function scattered(values) {
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (let i = 0; i < values.length; i += 2) {
+    x0 = Math.min(x0, values[i]);
+    x1 = Math.max(x1, values[i]);
+    y0 = Math.min(y0, values[i + 1]);
+    y1 = Math.max(y1, values[i + 1]);
+  }
+  return x1 - x0 > 0.1 && y1 - y0 > 0.1;
+}
+
+/**
  * Compiles a network for the graphics chip when there is one (about fifty
  * times faster) and checks that it answers sensibly there; otherwise, or if
  * anything about that fails, for the processor.
@@ -38,7 +54,8 @@ async function compile(kind, bytes, gpu) {
       const size = SIZE[kind];
       const grey = new Uint8ClampedArray(size * size * 4).fill(128);
       const answer = await run(kind, grey);
-      if (answer.every((v) => v > -1 && v < 2)) return "webgpu";
+      if (answer.every((v) => v > -1 && v < 2) && (kind === "box" || scattered(answer)))
+        return "webgpu";
       models[kind].delete?.();
     } catch {
       // Fall through to the processor.
