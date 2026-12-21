@@ -162,7 +162,7 @@ function drawMarks(points, view) {
   const g = canvas.getContext("2d");
   g.clearRect(0, 0, width, height);
   if (!points || !view) return;
-  g.fillStyle = getComputedStyle(canvas).getPropertyValue("--primary");
+  g.fillStyle = getComputedStyle(canvas).getPropertyValue("--mark");
   for (const i of SHOWN_POINTS) {
     const x = ((points[i].x - view.x) / view.w) * width;
     const y = ((points[i].y - view.y) / view.h) * height;

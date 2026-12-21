@@ -1,12 +1,12 @@
 <!doctype html>
-<html lang="ja" data-theme="dark">
+<html lang="ja" data-theme="nikukyu">
   <head>
     <meta charset="utf-8" />
     <meta
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <meta name="theme-color" content="#0A1413" />
+    <meta name="theme-color" content="#FBF3E4" />
     <meta
       name="description"
       content="猫の声・耳・目・口・しっぽ・姿勢のサインから、いまの気持ちの手がかりを読み取ります。"
@@ -17,7 +17,17 @@
     <script type="module" src="main.js"></script>
   </head>
   <body>
+    <svg width="0" height="0" class="sr" aria-hidden="true">
+      <symbol id="paw" viewBox="0 0 64 64">
+        <ellipse cx="32" cy="42" rx="15" ry="12" />
+        <ellipse cx="13" cy="28" rx="6" ry="8" />
+        <ellipse cx="25" cy="16" rx="6" ry="8.5" />
+        <ellipse cx="39" cy="16" rx="6" ry="8.5" />
+        <ellipse cx="51" cy="28" rx="6" ry="8" />
+      </symbol>
+    </svg>
     <main id="home">
+      <svg class="pawprint" width="190" height="190" aria-hidden="true"><use href="#paw" /></svg>
       <header class="bar">
         <b class="brand"
           ><svg width="28" height="24" viewBox="0 0 40 34" aria-hidden="true">
@@ -34,20 +44,20 @@
       <section class="hero">
         <h1>猫のサインを、<br />いっしょに読もう。</h1>
         <p>
-          声・耳・目・口はアプリが、しっぽと姿勢はあなたが見る。<br />
-          研究にもとづいて、いまの気持ちの手がかりを示します。
+          声・耳・目・口はアプリが、しっぽと姿勢はあなたが見ます。研究をもとに、いまの気持ちの手がかりを出します。
         </p>
         <ul class="reads">
           <li>
-            <b>自動で読む</b
-            ><span>鳴き声の高さと長さ／耳の向き／目の開き／口の開き</span>
+            <svg class="paw" width="30" height="30" aria-hidden="true"><use href="#paw" /></svg>
+            <p><b>アプリが読む</b>鳴き声・耳の向き・目・口</p>
           </li>
           <li>
-            <b>あなたが選ぶ</b
-            ><span>しっぽ／姿勢／動き／場面（見るポイントを案内します）</span>
+            <svg class="paw" width="30" height="30" aria-hidden="true"><use href="#paw" /></svg>
+            <p><b>あなたが選ぶ</b>しっぽ・姿勢・動き・場面</p>
           </li>
           <li>
-            <b>数える</b><span>眠っているときの呼吸（健康の目安）</span>
+            <svg class="paw" width="30" height="30" aria-hidden="true"><use href="#paw" /></svg>
+            <p><b>いっしょに数える</b>眠っているときの呼吸</p>
           </li>
         </ul>
       </section>
@@ -96,29 +106,38 @@
           <span class="sense" id="sense-body" data-state="off">体</span>
           <span class="sense" id="sense-face" data-state="off">顔</span>
         </div>
-        <button id="end" class="glass">終了</button>
+        <button id="end" class="glass">おわる</button>
       </header>
       <progress id="loading" max="1" value="0" hidden></progress>
       <button id="notice" class="glass" hidden></button>
 
       <div class="stack">
+        <p id="words" class="bubble" aria-live="polite"></p>
         <button id="alert" class="alert" hidden></button>
-        <section id="reading" class="card" aria-live="polite">
-          <p class="meta">
-            <span id="band" class="chip"></span><span id="state"></span>
-          </p>
-          <p id="words"></p>
-          <p id="caution" hidden></p>
-          <ul id="chips" class="chips"></ul>
-          <p id="hint"></p>
-        </section>
-        <nav class="tools">
-          <button id="open-signs" class="glass">
-            サインを選ぶ<span id="picked" class="count" hidden></span>
-          </button>
-          <button id="open-why" class="glass">どうして？</button>
-          <button id="open-breath" class="glass">呼吸</button>
-        </nav>
+        <div class="tray">
+          <section id="reading" class="card" aria-live="polite">
+            <p class="meta">
+              <span id="band" class="chip"></span><span id="state"></span>
+            </p>
+            <p id="caution" hidden></p>
+            <ul id="chips" class="chips"></ul>
+            <p id="hint"></p>
+          </section>
+          <nav class="tools">
+            <button id="open-signs">
+              <svg class="paw" width="24" height="24" aria-hidden="true"><use href="#paw" /></svg
+              >サインを選ぶ<span id="picked" class="count" hidden></span>
+            </button>
+            <button id="open-why">
+              <svg class="paw" width="24" height="24" aria-hidden="true"><use href="#paw" /></svg
+              >どうして？
+            </button>
+            <button id="open-breath">
+              <svg class="paw" width="24" height="24" aria-hidden="true"><use href="#paw" /></svg
+              >呼吸
+            </button>
+          </nav>
+        </div>
       </div>
     </main>
 
