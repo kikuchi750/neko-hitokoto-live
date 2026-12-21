@@ -1,7 +1,11 @@
-// One live session: camera or video file, microphone, and the two on-device
+// One live session: camera or video file, microphone, and the on-device
 // models. It reports what it sees and hears through the handlers; it does not
 // decide what any of it means.
-import { loadAssets, simdSupported } from "./assets.js";
+import { fastSimdSupported, loadAssets, simdSupported } from "./assets.js";
+import { measure } from "./expression.js";
+import { FaceReader } from "./faces.js";
+
+const BASE = new URL("./", import.meta.url).href;
 
 // ---- diagnostics: a short log the user can copy when something fails ----
 const log = [];
@@ -32,6 +36,36 @@ const WATCH = [
   "laptop",
   "cell phone",
 ];
+// ---- the graphics chip, used for the face networks when it works ----
+// It is about fifty times faster there, but on some phones that path is
+// unproven. A session that used it and never ended properly probably died
+// there, so the next sessions use the processor instead.
+const GPU_KEY = "neko-gpu";
+function gpuState() {
+  try {
+    return JSON.parse(localStorage.getItem(GPU_KEY)) || {};
+  } catch {
+    return {};
+  }
+}
+function saveGpuState(state) {
+  try {
+    localStorage.setItem(GPU_KEY, JSON.stringify(state));
+  } catch {
+    // No storage (private browsing): nothing to remember.
+  }
+}
+function gpuAllowed() {
+  if (new URLSearchParams(location.search).get("gpu") === "0") return false;
+  const state = gpuState();
+  if (state.open) {
+    note("gpu", "last session did not end properly: using the processor");
+    saveGpuState({ avoidUntil: Date.now() + 7 * 864e5 });
+    return false;
+  }
+  return !(state.avoidUntil > Date.now());
+}
+
 const RATE = 16000;
 const BLOCK = 1600; // 100 ms
 const WINDOW = 15600; // YAMNet input, 0.975 s
@@ -59,7 +93,8 @@ export class Session {
   /**
    * handlers: status(text), progress(fraction or null), frame({t, objects, ms}),
    * scores({scores, t}), block(pcm, t), level(0..1), notice(kind or null),
-   * ended(code, error)
+   * faceState("loading" | "ready" | "off", fraction),
+   * face({t, points, measure, view}), ended(code, error)
    */
   constructor(video, handlers) {
     this.video = video;
@@ -169,6 +204,7 @@ export class Session {
         .catch(() => {});
       note("live", `vision ${r.visionOk} audio ${r.audioOk}`);
       this.h.status("");
+      if (r.visionOk && source.face !== false) this.startFace(r);
     } catch (e) {
       if (!live()) return this.release(r);
       const code =
@@ -402,6 +438,19 @@ export class Session {
       }));
       const ms = performance.now() - t;
       r.lookErrors = 0;
+      // The largest cat, in pixels of the video, is where the face is sought.
+      const cat = objects
+        .filter((o) => o.name === "cat")
+        .sort((a, b) => b.w * b.h - a.w * a.h)[0];
+      r.cat = cat && {
+        t,
+        box: {
+          x: rect.x + cat.x * rect.w,
+          y: rect.y + cat.y * rect.h,
+          w: cat.w * rect.w,
+          h: cat.h * rect.h,
+        },
+      };
       this.h.frame({ t, objects, ms });
       return ms;
     } catch (e) {
@@ -417,26 +466,92 @@ export class Session {
     }
   }
 
-  /** The visible part of the current picture as a canvas, longest side `max`. */
-  capture(max = 768) {
-    const rect = visibleRect(this.video);
-    if (!rect) return null;
-    const scale = Math.min(1, max / Math.max(rect.w, rect.h));
-    const c = document.createElement("canvas");
-    c.width = Math.round(rect.w * scale);
-    c.height = Math.round(rect.h * scale);
-    c.getContext("2d").drawImage(
-      this.video,
-      rect.x,
-      rect.y,
-      rect.w,
-      rect.h,
-      0,
-      0,
-      c.width,
-      c.height,
-    );
-    return c;
+  /**
+   * Loads the face reader once the session is live (it is a large download
+   * and everything else works without it), then keeps reading the face.
+   */
+  async startFace(r) {
+    const live = () => this.run === r;
+    try {
+      const name = `litert_wasm${(await fastSimdSupported()) ? "" : "_compat"}_internal`;
+      const paths = [
+        `lib/litert/${name}.wasm`,
+        "models/face-box.tflite",
+        "models/face-points.tflite",
+      ];
+      this.h.faceState("loading", 0);
+      const files = await loadAssets(
+        paths,
+        (f) => live() && this.h.faceState("loading", f),
+        r.abort.signal,
+      );
+      if (!live()) return;
+      const reader = new FaceReader();
+      const accelerators = await reader.start(
+        BASE,
+        {
+          loader: name + ".js",
+          wasm: files[paths[0]],
+          box: files[paths[1]],
+          points: files[paths[2]],
+          gpu: gpuAllowed(),
+        },
+        r.abort.signal,
+      );
+      if (!live()) return reader.stop();
+      r.face = reader;
+      r.faceGpu = accelerators.includes("webgpu");
+      if (r.faceGpu) saveGpuState({ open: true });
+      note("face", accelerators.join("+"));
+      this.h.faceState("ready");
+      this.readFace(r);
+    } catch (e) {
+      if (!live()) return;
+      note("face-failed", e);
+      this.h.faceState("off");
+    }
+  }
+
+  /** One face reading after the other, as fast as the device manages. */
+  async readFace(r) {
+    if (this.run !== r || !r.face) return;
+    const v = this.video;
+    const view = visibleRect(v);
+    const t = performance.now();
+    let wait = 400;
+    let report = { t, points: null, measure: null, view };
+    if (view && r.cat && t - r.cat.t < 1200 && !document.hidden) {
+      try {
+        const result = await r.face.read(v, v.videoWidth, v.videoHeight, r.cat.box);
+        if (this.run !== r) return;
+        const took = performance.now() - t;
+        if (result?.points) {
+          report.points = result.points;
+          report.measure = measure(result.points, result.apart);
+        }
+        report.ms = took;
+        r.faceErrors = 0;
+        if (!r.faceTimed) {
+          r.faceTimed = true;
+          note("face-time", `${Math.round(took)}ms`);
+        }
+        // Leave the processor at least as much time as a reading took.
+        wait = Math.max(300, took);
+      } catch (e) {
+        if (this.run !== r) return;
+        r.faceErrors = (r.faceErrors || 0) + 1;
+        if (r.faceErrors === 1) note("face-read-failed", e);
+        if (r.faceErrors > 5) {
+          r.face.stop();
+          r.face = null;
+          note("face", "disabled after repeated failures");
+          this.h.faceState("off");
+          return;
+        }
+      }
+    }
+    this.h.face(report);
+    r.faceTimer = setTimeout(() => this.readFace(r), wait);
   }
 
   stop(code = "", error = null) {
@@ -460,6 +575,10 @@ export class Session {
     clearInterval(r.watchdog);
     clearInterval(r.fileTimer);
     clearTimeout(r.lookTimer);
+    clearTimeout(r.faceTimer);
+    r.face?.stop();
+    if (r.faceGpu) saveGpuState({});
+    r.faceGpu = false;
     r.worker?.terminate();
     try {
       r.detector?.close();
@@ -475,5 +594,6 @@ export class Session {
     if (r.fileUrl?.startsWith("blob:")) URL.revokeObjectURL(r.fileUrl);
     r.ring.fill(0);
     r.worker = r.detector = r.stream = r.mic = r.micSource = r.lock = null;
+    r.face = r.cat = null;
   }
 }

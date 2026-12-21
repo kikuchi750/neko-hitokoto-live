@@ -1,12 +1,16 @@
 <!doctype html>
-<html lang="ja">
+<html lang="ja" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover"
     />
-    <meta name="theme-color" content="#fff9ef" />
+    <meta name="theme-color" content="#0A1413" />
+    <meta
+      name="description"
+      content="猫の声・耳・目・口・しっぽ・姿勢のサインから、いまの気持ちの手がかりを読み取ります。"
+    />
     <link rel="icon" href="icon.svg" />
     <title>ねこのひとこと</title>
     <link rel="stylesheet" href="style.css" />
@@ -14,152 +18,185 @@
   </head>
   <body>
     <main id="home">
-      <header>
-        <b
-          ><svg width="31" height="28" viewBox="0 0 40 34">
+      <header class="bar">
+        <b class="brand"
+          ><svg width="28" height="24" viewBox="0 0 40 34" aria-hidden="true">
             <path
               fill="currentColor"
               d="M2 18 4 2Q5 0 8 2L16 8Q20 7 24 8L33 2Q36 0 36 4L38 19Q40 32 20 33Q0 32 2 18"
-            />
-            <path
-              stroke="#fff9ef"
-              stroke-width="3"
-              stroke-linecap="round"
-              d="M13 18v2m14-2v2"
             /></svg
           >ねこのひとこと</b
-        ><button id="help" aria-label="使い方">?</button>
+        ><button id="help" class="ghost round" aria-label="使い方と限界">
+          ?
+        </button>
       </header>
-      <section>
-        <div class="art">
-          <svg
-            viewBox="0 0 360 285"
-            role="img"
-            aria-label="ひと声かける茶トラの猫"
-          >
-            <ellipse cx="178" cy="253" rx="139" ry="13" fill="#f0e2ce" />
-            <g
-              stroke="#362c34"
-              stroke-width="4.3"
-              stroke-linejoin="round"
-              stroke-linecap="round"
-            >
-              <path
-                fill="#ffa05c"
-                d="M122 219Q40 202 62 142Q68 119 47 118C9 118 3 246 121 245"
-              />
-              <path fill="none" d="M32 156l20 5m-18 19 20-2m-4 33 13-13" />
-              <path
-                fill="#ffa05c"
-                d="M100 242Q67 214 114 160L92 81Q90 60 108 69L160 100Q182 93 214 99L254 64Q268 52 270 72L272 155Q312 218 253 244Q177 267 100 242Z"
-              />
-              <path
-                fill="#ffcfb4"
-                stroke="none"
-                d="M112 91 121 128 142 112M254 85 232 111 256 120"
-              />
-              <path
-                fill="#fff8e8"
-                stroke="none"
-                d="M117 239Q95 210 139 186Q168 174 173 155Q185 137 198 157Q202 173 227 180Q292 208 245 242Q179 264 117 239"
-              />
-              <path
-                fill="#be603d"
-                stroke="none"
-                d="M156 103q10 53 16-3m4-1q11 72 17-1m5 1q4 52 16 3M95 184q59-12 3-16M98 203q58-16-6-12m191-12q-65-10-6-14m9 38q-62-21-2-14"
-              />
-              <path
-                fill="none"
-                d="M135 155q9-14 20-2m63-2q10-15 20 0M123 179l-51-9m52 22-53 8m174-24 53-12m-53 25 55 6"
-              />
-              <path fill="#ed887b" d="M173 182q13 3 23-1-9 46-23 1Z" />
-              <path fill="#362c34" d="M179 169h11l-5 5Z" />
-              <path fill="none" d="M185 174q-5 15-19 5m19-5q7 15 18 4" />
-              <path
-                fill="#fff9ee"
-                d="M104 245q3-31 36-21 24 7 13 27-56 14-49-6Zm111 4q-10-23 17-28 29-3 33 24 1 15-50 4Z"
-              />
-              <path
-                fill="none"
-                stroke-width="3"
-                d="M122 253v-9m13 9v-8m95 7v-8m12 9v-8"
-              />
-              <path
-                fill="#b5e3c6"
-                d="M104 53C72 5 186-8 204 28Q214 63 173 65L177 83 151 67Q118 68 104 53Z"
-              />
-              <path
-                fill="none"
-                d="M127 38v5m11-13v19m12-27v35m12-26v17m12-10v4"
-              />
-              <path
-                stroke="#e47042"
-                d="M298 97l14-13m-9 25 21-4M74 101 56 92"
-              />
-            </g>
-          </svg>
-        </div>
-        <h1>いま、なんて<br />言ったのかな？</h1>
+
+      <section class="hero">
+        <h1>猫のサインを、<br />いっしょに読もう。</h1>
         <p>
-          猫にカメラを向けてみよう。<br />鳴き声と動きから、ひとことを想像します。
+          声・耳・目・口はアプリが、しっぽと姿勢はあなたが見る。<br />
+          研究にもとづいて、いまの気持ちの手がかりを示します。
         </p>
+        <ul class="reads">
+          <li>
+            <b>自動で読む</b
+            ><span>鳴き声の高さと長さ／耳の向き／目の開き／口の開き</span>
+          </li>
+          <li>
+            <b>あなたが選ぶ</b
+            ><span>しっぽ／姿勢／動き／場面（見るポイントを案内します）</span>
+          </li>
+          <li>
+            <b>数える</b><span>眠っているときの呼吸（健康の目安）</span>
+          </li>
+        </ul>
       </section>
-      <footer>
+
+      <footer class="actions">
         <p id="error" role="alert"></p>
         <p id="detail"></p>
-        <button id="copy" hidden>診断情報をコピー</button>
-        <button id="start" class="primary">
+        <button id="copy" class="ghost" hidden>診断情報をコピー</button>
+        <button id="start" class="cta">
           <svg
-            width="24"
-            height="24"
+            width="22"
+            height="22"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
             stroke-width="2"
+            aria-hidden="true"
           >
             <rect x="2" y="6" width="13" height="12" rx="3" />
             <path d="m15 10 6-3v10l-6-3Z" /></svg
-          >ライブを始める</button
-        ><small>映像・音声は端末内で処理し、保存しません</small>
+          >カメラで読む
+        </button>
+        <label class="ghost file"
+          >保存した動画で試す<input
+            id="file"
+            type="file"
+            accept="video/*"
+            class="sr"
+        /></label>
+        <small
+          >映像・音声は端末の中だけで処理します。保存も送信もしません。<br />初回は読み取り用データ（約24MB＋顔用40MB）を取得します。Wi-Fi推奨。</small
+        >
+        <a class="link" href="licenses/THIRD-PARTY.txt">ライセンス・出典</a>
       </footer>
     </main>
+
     <main id="live" hidden>
       <video id="camera" playsinline muted autoplay></video>
-      <header>
-        <span id="status" role="status">準備中…</span
-        ><button id="end">終了</button>
+      <canvas id="marks" aria-hidden="true"></canvas>
+      <div class="shade" aria-hidden="true"></div>
+
+      <header class="bar">
+        <div class="senses" role="status" aria-live="polite">
+          <span id="status">準備中…</span>
+          <span class="sense" id="sense-voice" data-state="off">声</span>
+          <span class="sense" id="sense-body" data-state="off">体</span>
+          <span class="sense" id="sense-face" data-state="off">顔</span>
+        </div>
+        <button id="end" class="glass">終了</button>
       </header>
       <progress id="loading" max="1" value="0" hidden></progress>
-      <button id="notice" hidden></button>
-      <div id="caption" hidden aria-live="polite">
-        <small>AIの想像</small><strong id="words"></strong>
+      <button id="notice" class="glass" hidden></button>
+
+      <div class="stack">
+        <button id="alert" class="alert" hidden></button>
+        <section id="reading" class="card" aria-live="polite">
+          <p class="meta">
+            <span id="band" class="chip"></span><span id="state"></span>
+          </p>
+          <p id="words"></p>
+          <p id="caution" hidden></p>
+          <ul id="chips" class="chips"></ul>
+          <p id="hint"></p>
+        </section>
+        <nav class="tools">
+          <button id="open-signs" class="glass">
+            サインを選ぶ<span id="picked" class="count" hidden></span>
+          </button>
+          <button id="open-why" class="glass">どうして？</button>
+          <button id="open-breath" class="glass">呼吸</button>
+        </nav>
       </div>
-      <div id="panel" hidden>
-        <b>この字幕が出た理由</b>
-        <p id="why"></p>
-        <small>気持ちは推測です。体調の判断には使えません。</small>
-      </div>
-      <footer>
-        <span><meter id="level" min="0" max="1" value="0"></meter>マイク</span
-        ><button id="reason" disabled>どうして？</button>
-      </footer>
     </main>
-    <dialog id="guide">
-      <h2>使い方</h2>
-      <p>
-        ①
-        カメラとマイクの使用を許可します。初回は解析モデルなどを読み込みます。Wi-Fi環境がおすすめです。
+
+    <dialog id="signs" class="sheet has-footer" aria-labelledby="signs-title">
+      <header>
+        <h2 id="signs-title">見えたサインを選ぶ</h2>
+        <button class="ghost round" data-close aria-label="閉じる">×</button>
+      </header>
+      <p class="lead">
+        しっぽ・姿勢・動きは、あなたの目がいちばん確かです。選んだサインは2分間、読み取りに使います。「強・中・弱」は研究での根拠の強さです。
       </p>
-      <p>
-        ②
-        1匹の猫が画面に収まるように映します。鳴き声を聞き取れたら字幕が出ます。音が重なると判断を保留します。
+      <div id="sign-groups"></div>
+      <footer>
+        <button id="clear-signs" class="ghost">すべて外す</button
+        ><button class="cta" data-close>この内容で読む</button>
+      </footer>
+    </dialog>
+
+    <dialog id="why" class="sheet" aria-labelledby="why-title">
+      <header>
+        <h2 id="why-title">どうして、そう読んだか</h2>
+        <button class="ghost round" data-close aria-label="閉じる">×</button>
+      </header>
+      <div id="why-body"></div>
+    </dialog>
+
+    <dialog id="breath" class="sheet" aria-labelledby="breath-title">
+      <header>
+        <h2 id="breath-title">眠っているときの呼吸を数える</h2>
+        <button class="ghost round" data-close aria-label="閉じる">×</button>
+      </header>
+      <p class="lead">
+        猫が眠っているときに、胸やおなかが上がるたびに下のボタンを押します。30秒数えます。1分30回未満が正常の範囲です。
       </p>
-      <p>
-        ③
-        「どうして？」で直近の字幕の理由を確認できます。終了するとすべて消えます。
-      </p>
-      <small>字幕は創作です。健康状態の判断には使わないでください。</small
-      ><button class="primary" id="close">わかった</button>
+      <button id="tap" class="tap">
+        <span id="tap-count">0</span><small id="tap-label">押して開始</small>
+      </button>
+      <p id="breath-result" aria-live="polite"></p>
+      <small
+        >健康な猫141匹を自宅で計測した研究にもとづく目安です。診断ではありません。</small
+      >
+    </dialog>
+
+    <dialog id="guide" class="sheet" aria-labelledby="guide-title">
+      <header>
+        <h2 id="guide-title">使い方と限界</h2>
+        <button class="ghost round" data-close aria-label="閉じる">×</button>
+      </header>
+      <h3>使い方</h3>
+      <ol>
+        <li>
+          カメラとマイクを許可して、猫1匹を映します。顔が正面から見えると、耳・目・口を自動で読みます。
+        </li>
+        <li>
+          しっぽ・姿勢・動きは自動では読めません。「サインを選ぶ」で、見えたものを選んでください。
+        </li>
+        <li>
+          「どうして？」で、根拠になったサイン・まだ見えていない部位・どう返すとよいかを確認できます。
+        </li>
+      </ol>
+      <h3>知っておいてほしいこと</h3>
+      <ul>
+        <li>
+          猫の鳴き声に「単語」はありません。ニャーは人の注意を引く合図で、何を求めているかは場面と体のサインで決まります。人が鳴き声だけで場面を当てる実験の正答率は27〜40%です。
+        </li>
+        <li>
+          サインは2つ以上そろったときだけ「そろっています」と表示します。声だけのときは「かもしれない」止まりです。
+        </li>
+        <li>
+          ゴロゴロは痛みやストレスでも出ます。サインが見えないことは、痛みや不調がない証拠にはなりません。
+        </li>
+        <li>
+          これは診断ではありません。口を開けた呼吸、トイレで力む、動かない・食べないなどが見られたら、動物病院に相談してください。
+        </li>
+        <li>
+          顔の読み取りは正面に近い顔だけが対象です。暗い場所、遠い猫、横顔では読みません。
+        </li>
+      </ul>
     </dialog>
   </body>
 </html>

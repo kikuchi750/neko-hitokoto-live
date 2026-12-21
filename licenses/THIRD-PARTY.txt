@@ -1,16 +1,76 @@
-ねこのひとこと が同梱している第三者のソフトウェアとモデル
+ねこのひとこと が同梱している第三者のソフトウェアとモデル、および判定の根拠にした研究
+
+■ ソフトウェア
 
 MediaPipe Tasks (tasks-vision 0.10.21 / tasks-audio 0.10.21)
   Copyright The MediaPipe Authors. Apache License 2.0.
   https://github.com/google-ai-edge/mediapipe
-  lib/ 以下の *_bundle.js と *_wasm_*_internal.{js,wasm} が該当します。
+  lib/ 直下の *_bundle.js と *_wasm_*_internal.{js,wasm} が該当します。
 
-EfficientDet-Lite0 (models/cat.tflite)
+LiteRT.js (@litertjs/core 2.6.0, @litertjs/wasm-utils)
+  Copyright Google LLC. Apache License 2.0.
+  https://github.com/google-ai-edge/LiteRT
+  lib/litert/ 以下が該当します。index.js は、補助ファイルの読み込み先を
+  同じフォルダに書き換えています（それ以外は無変更）。
+
+Apache License 2.0 の全文は Apache-2.0.txt にあります。
+
+■ モデル
+
+EfficientDet-Lite0 (models/cat.tflite) 猫の位置の検出
   Apache License 2.0.
   https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite
 
-YAMNet (models/sound.tflite)
+YAMNet (models/sound.tflite) 音の種類の判別
   Apache License 2.0.
   https://storage.googleapis.com/mediapipe-models/audio_classifier/yamnet/float32/1/yamnet.tflite
 
-Apache License 2.0 の全文は Apache-2.0.txt にあります。
+Cat Facial Landmarks (CatFLW, 48 points)
+  models/face-box.tflite    （元の名前 cat_face_localizer.tflite）
+  models/face-points.tflite （元の名前 cat_face_landmarks_full.tflite）
+  作者 Hugo Cornellier. https://huggingface.co/hugocornellier/cat-face-landmarks
+  ライセンス: Creative Commons Attribution-NonCommercial 4.0 International
+  (CC BY-NC 4.0) https://creativecommons.org/licenses/by-nc/4.0/
+  変更: ファイル名のみ。中身は配布元と同一です。
+  非商用の利用に限られます。このアプリを広告・課金などの商用にする場合は、
+  この2ファイルを別のモデルに置き換える必要があります。
+  このモデルは CatFLW データセット（CC BY-NC 4.0）で学習されています:
+    Martvel, G., Farhat, N., Shimshoni, I., Zamansky, A. (2023).
+      CatFLW: Cat Facial Landmarks in the Wild Dataset. arXiv:2305.04232.
+    Martvel, G., Shimshoni, I., Zamansky, A. (2024).
+      Automated Detection of Cat Facial Landmarks.
+      International Journal of Computer Vision.
+  Tech4Animals Lab, University of Haifa. https://github.com/martvelge/CatFLW
+
+■ 判定の根拠にした主な研究（サインの意味と「根拠 強・中・弱」）
+
+  声
+    Nicastro & Owren (2003) J. Comp. Psychol. 117(1). 人はニャーから場面を当てられるか
+    Schötz & van de Weijer (2014) Speech Prosody; Schötz ら (2024) Appl. Anim. Behav. Sci. 270.
+      鳴き声の高さの上がり下がりと場面
+    Prato-Previde ら (2020) Animals 10(12). 225人による聞き分け
+    McComb ら (2009) Current Biology 19(13). 要求のゴロゴロ
+    Tavernier ら (2020) J. Vet. Sci. 21(1). 猫の発声の総説
+  顔
+    Evangelista ら (2019) Scientific Reports 9. Feline Grimace Scale（急性痛の顔つき尺度）
+    Humphrey ら (2020) Scientific Reports 10. ゆっくりまばたき
+    Bennett ら (2017); Scott & Florkiewicz (2023) Behavioural Processes. 表情と場面
+    Feighelstein ら (2022, 2023) Scientific Reports. 顔の目印からの痛みの判定
+  しっぽ・耳・姿勢・動き
+    Bradshaw & Cameron-Beaumont (2000) The Domestic Cat 第5章; Cafazzo & Natoli (2009)
+      Behavioural Processes 80(1). しっぽを立てるあいさつ
+    Deputte ら (2021) Animals 11(9). 耳としっぽの組み合わせ
+    Kessler & Turner (1997) Animal Welfare 6(3). Cat-Stress-Score
+    Haywood ら (2021) Frontiers in Veterinary Science. なでられたときの「やめて」の兆候
+    Merola & Mills (2016) PLoS ONE 11(2). 痛みの行動サインの専門家合意
+  人による読み取りの精度
+    Dawson ら (2019) Animal Welfare 28(4); Henning ら (2025) Frontiers in Ethology 4.
+  呼吸
+    Ljungvall ら (2014) J. Feline Med. Surg. 16(4). 眠っているときの呼吸数（自宅計測）
+    Luis Fuentes ら (2020) J. Vet. Intern. Med. 猫の心筋症の合意声明（ACVIM）
+  診療指針
+    Rodan ら (2011, 2022) AAFP/ISFM のネコにやさしい診療の指針
+    Steagall ら (2022) ISFM 急性痛の管理の指針
+
+  このアプリは診断を行いません。表示は、研究で「その場面とよく一緒に
+  見られた」サインからの推測です。

@@ -15,6 +15,21 @@ export function simdSupported() {
   }
 }
 
+// The same test module LiteRT.js uses to decide between its two builds
+// ("relaxed SIMD", which older browsers do not have).
+const FAST_SIMD_TEST = new Uint8Array([
+  0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 15, 1,
+  13, 0, 65, 1, 253, 15, 65, 2, 253, 15, 253, 128, 2, 11,
+]);
+export async function fastSimdSupported() {
+  try {
+    await WebAssembly.instantiate(FAST_SIMD_TEST);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 async function openCache() {
   try {
     return await caches.open(CACHE);
