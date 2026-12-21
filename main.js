@@ -30,6 +30,7 @@ let pet = PETS[params.get("pet")] || PETS[stored] || PETS.cat;
 const board = new SignBoard();
 let voice, body, face; // observers, renewed on every start
 let cats = 0;
+let faceState = "loading";
 let lastCall = -1e9; // last time the animal was heard calling
 let shown = null; // the reading on screen
 let waiting = { key: "", count: 0 };
@@ -107,6 +108,7 @@ const session = new Session($("camera"), {
     if (cats !== 1) drawMarks(null);
   },
   faceState(state, fraction) {
+    faceState = state;
     if (state === "loading")
       sense("face", "wait", `顔 ${Math.round((fraction || 0) * 100)}%`);
     else sense("face", state === "ready" ? "wait" : "off", "顔");
@@ -170,16 +172,38 @@ function drawMarks(points, view) {
 // ---- the reading ----
 const BANDS = { strong: "サインがそろっています", maybe: "かもしれない", none: "" };
 
+function observation(reading) {
+  const animal = pet.id === "cat" ? "猫" : "犬";
+  const first = reading.other.find(e => e.part === "voice") ||
+    reading.other.find(e => e.part !== "scene" && e.id !== "still");
+  if (first && pet.id === "dog") return first.part === "voice" ? "声が聞こえました" : "サインを見つけました";
+  if (first) return PARTS[first.part] + "・" + first.label;
+  if (reading.other.some(e => e.id === "still")) return "じっとしています";
+  if ($("sense-body").dataset.state === "off") return "映像の解析はお休み中";
+  if (cats > 1) return "複数の動物が映っています";
+  if (!cats) return pet.text.searching;
+  if ($("sense-face").dataset.state === "on") return "顔が見えています";
+  return animal + "を見つけました";
+}
+
 function hintFor(reading, signs) {
   const has = (id) => signs.some((x) => x.id === id);
   const counted = signs.some((x) => pet.book.SIGNS[x.id].part === "breath");
   if (pet.asleep(has) && !counted)
     return "眠っているようです。「呼吸」で1分あたりの回数を数えてみませんか。";
   if (reading.band === "none") {
+    if ($("sense-body").dataset.state === "off")
+      return "声と「サインを選ぶ」で読み取れます。";
+    if (cats > 1) return "1匹だけが映るようにしてください。";
+    if (!cats && !signs.length) return "少し離れて、明るい場所で顔と体を一緒に映してください。";
+    if (cats && faceState === "loading") return "顔の読み取りを準備中です。耳やしっぽは「サインを選ぶ」から追加できます。";
+    if (cats && faceState === "off") return "顔の解析が使えません。「サインを選ぶ」で耳や目の様子を教えてください。";
+    if (cats && $("sense-face").dataset.state !== "on" && !signs.some(s => s.channel === "face"))
+      return "顔を正面から少し大きく映すか、「サインを選ぶ」で姿勢を教えてください。";
     if (pet.text.resting && has("still") && !has("mouth-open") && !counted)
       return pet.text.resting;
     return signs.length
-      ? "手がかりがまだ足りません。耳・しっぽ・姿勢を見てみましょう。"
+      ? "「サインを選ぶ」で、しっぽや姿勢を加えると気持ちを絞り込めます。"
       : pet.text.empty;
   }
   if (reading.voiceOnly) return pet.text.voiceOnly;
@@ -189,17 +213,18 @@ function hintFor(reading, signs) {
 }
 
 function show(reading, signs) {
-  shown = { reading, signs };
+  const title = reading.label || observation(reading);
+  shown = { reading, signs, title };
   $("reading").dataset.band = reading.band;
   $("band").textContent = BANDS[reading.band];
-  $("state").textContent = reading.label || "まだ読み取れません";
+  $("state").textContent = title;
   $("words").textContent = reading.line ? `「${reading.line}」` : "";
   $("caution").hidden = !reading.caution;
   $("caution").textContent = reading.caution
     ? `ただし「${reading.caution.label}」のサインもあります`
     : "";
   // Without a reading, the signs that were seen are still shown.
-  const listed = reading.state ? reading.evidence : reading.other;
+  const listed = reading.state ? reading.evidence : reading.other.filter(e => title !== PARTS[e.part] + "・" + e.label);
   $("chips").replaceChildren(
     ...listed.slice(0, 5).map((e) => {
       const chip = el("li", {}, el("b", { textContent: PARTS[e.part] }), e.label);
@@ -303,7 +328,7 @@ function buildWhy() {
     el("strong", {
       textContent: reading.state
         ? `${reading.label}（${BANDS[reading.band]}）`
-        : "まだ読み取れません",
+        : shown?.title || pet.text.searching,
     }),
     reading.line ? `「${reading.line}」` : "サインが2つ以上そろうと、読み取りが確かになります。",
   );
@@ -444,6 +469,7 @@ function start(source) {
   face = new pet.face.Track();
   board.clear();
   cats = 0;
+  faceState = "loading";
   lastCall = -1e9;
   shown = null;
   waiting = { key: "", count: 0 };

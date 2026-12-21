@@ -93,7 +93,8 @@ export const STATES = {
 // signs are found by the app itself.
 export const SIGNS = {
   // ---- voice ----
-  meow: s("voice", "ニャー", "強", { asking: 1 }, { auto: true, note: "人に向けたニャーは注意を引く合図です。場面ごとの「単語」はありません。" }),
+  // A clear single call (confidence >= 0.8) can suggest attention.
+  meow: s("voice", "ニャー", "強", { asking: 1.875 }, { auto: true, note: "人に向けたニャーは注意を引く合図です。場面ごとの「単語」はありません。" }),
   "meow-rising": s("voice", "語尾が上がるニャー", "中", { asking: 2 }, { auto: true, note: "ごはん待ちなど前向きな場面で多い鳴き方です（重なりも大きい）。" }),
   "meow-falling": s("voice", "語尾が下がるニャー", "中", { asking: 0.8, scared: 1.2 }, { auto: true, note: "病院の待合やキャリーの中など、不安な場面で多い鳴き方です。" }),
   "meow-long-low": s("voice", "長くて低いニャー", "中", { annoyed: 1.5, asking: 0.5 }, { auto: true, note: "嫌なものに向けた場面で多い鳴き方です。" }),

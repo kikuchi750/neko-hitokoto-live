@@ -155,6 +155,16 @@ export class FaceReader {
     if (this.busy || !this.worker) return null;
     this.busy = true;
     try {
+      // All three passes must see the same instant, even on slow phones.
+      if (source.tagName === "VIDEO") {
+        const frame = this.frame ??= document.createElement("canvas");
+        if (frame.width !== sw || frame.height !== sh) {
+          frame.width = sw;
+          frame.height = sh;
+        }
+        frame.getContext("2d").drawImage(source, 0, 0);
+        source = frame;
+      }
       const found = await this.locate(source, sw, sh, area);
       if (!found) return { points: null, ms: 0 };
       const { box } = found;

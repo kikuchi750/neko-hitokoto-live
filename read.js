@@ -97,7 +97,7 @@ function read(signs, { STATES, SIGNS, ALERTS, ...book }, NEGATIVE) {
   for (const sign of present) {
     const def = SIGNS[sign.id];
     if (state && def.means[state]) evidence.push(describe(sign));
-    else if (Object.keys(def.means).length) other.push(describe(sign));
+    else if (!state || Object.keys(def.means).length) other.push(describe(sign));
   }
 
   // A second, unwelcome reading the person should not overlook.
