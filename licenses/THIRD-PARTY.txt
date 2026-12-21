@@ -1,0 +1,16 @@
+ねこのひとこと が同梱している第三者のソフトウェアとモデル
+
+MediaPipe Tasks (tasks-vision 0.10.21 / tasks-audio 0.10.21)
+  Copyright The MediaPipe Authors. Apache License 2.0.
+  https://github.com/google-ai-edge/mediapipe
+  lib/ 以下の *_bundle.js と *_wasm_*_internal.{js,wasm} が該当します。
+
+EfficientDet-Lite0 (models/cat.tflite)
+  Apache License 2.0.
+  https://storage.googleapis.com/mediapipe-models/object_detector/efficientdet_lite0/int8/1/efficientdet_lite0.tflite
+
+YAMNet (models/sound.tflite)
+  Apache License 2.0.
+  https://storage.googleapis.com/mediapipe-models/audio_classifier/yamnet/float32/1/yamnet.tflite
+
+Apache License 2.0 の全文は Apache-2.0.txt にあります。

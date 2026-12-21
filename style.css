@@ -218,3 +218,39 @@ meter {
 #panel small {
   color: #e9ddd7;
 }
+#detail {
+  color: #705f57;
+  font-size: 11px;
+  word-break: break-all;
+  white-space: pre-wrap;
+  text-align: left;
+}
+#copy {
+  background: transparent;
+  border: 1.5px solid #bdb1a4;
+  padding: 10px 18px;
+  font-size: 14px;
+  margin-bottom: 12px;
+}
+#loading {
+  position: absolute;
+  left: 24px;
+  right: 24px;
+  top: calc(max(23px, env(safe-area-inset-top)) + 54px);
+  width: auto;
+  height: 6px;
+  z-index: 3;
+  accent-color: #91edb5;
+}
+#live #notice {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: 34%;
+  z-index: 4;
+  width: min(86%, 420px);
+  padding: 14px 18px;
+  background: #fff9ef;
+  color: #352b33;
+  border-radius: 18px;
+}

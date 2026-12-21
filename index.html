@@ -106,6 +106,8 @@
       </section>
       <footer>
         <p id="error" role="alert"></p>
+        <p id="detail"></p>
+        <button id="copy" hidden>診断情報をコピー</button>
         <button id="start" class="primary">
           <svg
             width="24"
@@ -127,6 +129,8 @@
         <span id="status" role="status">準備中…</span
         ><button id="end">終了</button>
       </header>
+      <progress id="loading" max="1" value="0" hidden></progress>
+      <button id="notice" hidden></button>
       <div id="caption" hidden aria-live="polite">
         <small>AIの想像</small><strong id="words"></strong>
       </div>
