@@ -29,7 +29,7 @@ export const LIMITS = {
 
 /**
  * Measurements of one face. `apart` is the mean distance in pixels between
- * the answers for two different crops (see faces.js).
+ * the answers for two different crops (see reader.js).
  */
 export function measure(points, apart = 0) {
   const left = mid(points[4], points[5]);
@@ -76,13 +76,50 @@ const median = (values) => {
   return sorted[sorted.length >> 1];
 };
 
+// What the limits above assume of a cat at ease: ears leaning out by about
+// twenty degrees, eyes open to about 0.38 of their width.
+const TYPICAL = { ear: 20, eye: 0.38 };
+
+/**
+ * The limits for one cat, given how it usually measures (self.js Usual):
+ * { ear, eye }, either one null while not known. A cat whose ears always
+ * lean far out (folded ears) or whose eyes are always narrow would otherwise
+ * read as uneasy all day. The shift is bounded, so that a cat that was
+ * unwell on every day it was watched still reads as unwell.
+ */
+export function limitsFor({ ear = null, eye = null } = {}) {
+  const limits = { ...LIMITS, personal: false };
+  if (ear !== null) {
+    const shift = Math.min(25, Math.max(-8, ear - TYPICAL.ear));
+    if (Math.abs(shift) >= 4) {
+      limits.earsUp += shift;
+      limits.earsOut += shift;
+      limits.personal = true;
+    }
+  }
+  if (eye !== null) {
+    const scale = Math.min(1.25, Math.max(0.85, eye / TYPICAL.eye));
+    if (Math.abs(scale - 1) >= 0.08) {
+      limits.eyeNarrow *= scale;
+      limits.eyeWide *= scale;
+      limits.personal = true;
+    }
+  }
+  return limits;
+}
+
 /**
  * Follows the face over time. `add(measurement, t)` with a trusted
  * measurement (or null when no face could be read) returns the signs that
  * hold now: [{ id, confidence, detail }].
  */
 export class FaceTrack {
-  constructor() {
+  /** usual: how this cat usually measures ({ ear, eye }), when known. */
+  constructor(usual) {
+    this.limits = limitsFor(usual);
+    // How long a measurement counts, in ms. Longer where the face is only
+    // looked at every few seconds (main.js sets it).
+    this.span = 2500;
     this.recent = []; // trusted measurements of the last seconds
     this.narrowSince = null; // start of the current eye narrowing
     this.blinkAt = -1e9;
@@ -90,7 +127,7 @@ export class FaceTrack {
   }
 
   add(m, t) {
-    this.recent = this.recent.filter((r) => r.t > t - 2500);
+    this.recent = this.recent.filter((r) => r.t > t - this.span);
     if (!m?.trusted) {
       this.narrowSince = this.mouthSince = null;
       return this.recent.length ? this.signs(t) : [];
@@ -100,6 +137,7 @@ export class FaceTrack {
 
     // Slow blink: the eyes narrow or close for a moment (0.3 to 4 seconds)
     // and open again, on a face that was being watched the whole time.
+    const LIMITS = this.limits;
     const narrow = m.eye < LIMITS.eyeNarrow;
     if (narrow && this.narrowSince === null && before && before.eye >= LIMITS.eyeNarrow)
       this.narrowSince = t;
@@ -119,7 +157,8 @@ export class FaceTrack {
   }
 
   signs(t) {
-    const now = this.recent.filter((r) => r.t > t - 2500);
+    const LIMITS = this.limits;
+    const now = this.recent.filter((r) => r.t > t - this.span);
     if (!now.length) return [];
     // One reading can be a fluke; two that agree count fully.
     const confidence = now.length >= 2 ? 1 : 0.6;

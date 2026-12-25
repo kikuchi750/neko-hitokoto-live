@@ -1,0 +1,16 @@
+{
+  "name": "ねこのひとこと・いぬのひとこと",
+  "short_name": "ひとこと",
+  "description": "猫や犬の声・顔・姿勢のサインから、気持ちの手がかりと返し方を出します。映像と音声は端末の中だけで処理します。",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#FBF3E4",
+  "theme_color": "#FBF3E4",
+  "icons": [
+    { "src": "icon.svg", "sizes": "any", "type": "image/svg+xml" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

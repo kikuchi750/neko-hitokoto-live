@@ -130,8 +130,15 @@ export const SIGNS = {
   "tail-tucked": s("tail", "低く下げる・後ろ足の間に巻き込む", "強", { scared: 3 }, { pick: true, note: "巻き尾や短い尾の犬では、ふだんの位置との違いで見ます。" }),
 
   // ---- posture ----
+  // The `auto` postures are named from the joints of the body (posture.js).
+  // Lying, sitting and standing say little by themselves: they are shown as
+  // what was seen. The play bow is the one posture with a clear meaning.
   stretched: s("posture", "横向きや仰向けで、力を抜いて寝ている", "中", { relaxed: 3 }, { pick: true }),
-  "play-bow": s("posture", "前足を伸ばして胸を下げ、おしりを上げる（遊びの誘い）", "強", { playful: 3 }, { pick: true, note: "同じ形のまま動かない、くり返すときは、おなかの痛みのことがあります。" }),
+  "play-bow": s("posture", "前足を伸ばして胸を下げ、おしりを上げる（遊びの誘い）", "強", { playful: 3 }, { auto: true, pick: true, note: "同じ形のまま動かない、くり返すときは、おなかの痛みのことがあります。" }),
+  resting: s("posture", "あごをつけて伏せている・丸くなっている", "弱", { relaxed: 1 }, { auto: true, note: "休んでいる姿勢です。" }),
+  down: s("posture", "伏せて、頭を上げている", "弱", {}, { auto: true }),
+  sitting: s("posture", "座っている", "弱", {}, { auto: true }),
+  upright: s("posture", "立っている・動いている", "弱", {}, { auto: true }),
   "leaning-forward": s("posture", "体を前に乗り出して固い・背中の毛が立つ", "弱", { angry: 2, curious: 1 }, { pick: true, note: "毛が立つのは強い興奮のしるしで、怒りとは限りません。" }),
   crouched: s("posture", "体を低くする・縮こまる", "強", { scared: 2.5, unwell: 1 }, { pick: true, pain: true }),
   frozen: s("posture", "固まって動かない", "中", { scared: 2, angry: 1, unwell: 0.5 }, { pick: true, note: "かむ直前にも固まります。「おとなしい」と誤解されやすいサインです。" }),
@@ -169,6 +176,39 @@ export const SIGNS = {
   "scene-alone": s("scene", "ひとりにされた・留守番の前後", "中", { scared: 1.5, asking: 0.5 }, { pick: true }),
   "scene-scary": s("scene", "病院・雷や花火・苦手な場所", "中", { scared: 1.5 }, { pick: true }),
 };
+
+// What the app may ask the person, one question at a time (ask.js picks the
+// one whose answer would change the reading most). Each answer is a sign.
+// `when`: only asked while one of these signs holds; `unless`: not asked
+// while the app reads that part itself.
+export const QUESTIONS = [
+  {
+    id: "tail",
+    text: "しっぽは、どうしていますか？",
+    options: [["tail-wag-loose", "ゆったり大きく振る"], ["tail-high-stiff", "高く上げて硬い"], ["tail-tucked", "足の間に巻いている"], ["tail-loose", "自然に下がっている"]],
+  },
+  {
+    id: "ears",
+    text: "耳は、どうしていますか？",
+    options: [["ears-forward", "前に向けている"], ["ears-loose", "力が抜けている"], ["ears-back", "後ろに引いている"]],
+  },
+  {
+    id: "body",
+    unless: ["play-bow", "resting"],
+    text: "体のようすは、どれに近いですか？",
+    options: [["play-bow", "おしりを高く上げる"], ["stretched", "力を抜いて寝ている"], ["crouched", "低く縮こまっている"], ["leaning-forward", "前のめりで固い"]],
+  },
+  {
+    id: "small",
+    text: "こんなしぐさは、ありますか？",
+    options: [["lip-lick", "鼻や口をなめる"], ["yawn", "あくびをする"], ["look-away", "目や顔をそらす"], ["whale-eye", "白目が見える"]],
+  },
+  {
+    id: "scene",
+    text: "いま、どんな場面ですか？",
+    options: [["scene-greeting", "家族が帰ってきた"], ["scene-play", "遊んでいる"], ["scene-petting", "なでている・抱っこ"], ["scene-stranger", "知らない人や物音"]],
+  },
+];
 
 // How the barks of one bout are named. Barks at a stranger come in fast runs
 // of rough, low barks; barks of a dog left alone are clearer, higher and

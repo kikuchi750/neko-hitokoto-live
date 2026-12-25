@@ -123,7 +123,9 @@ export function judgeCall({ meow, caterwaul, cat, human, cry }) {
 }
 
 export class VoiceAnalyzer {
-  constructor() {
+  /** usualHz: this cat's usual pitch on earlier days, when known (self.js Usual). */
+  constructor(usualHz = 0) {
+    this.usualHz = usualHz;
     this.buf = new Float32Array(HISTORY);
     this.n = 0; // samples received in total
     this.analysed = 0; // next sample index to analyse
@@ -233,7 +235,8 @@ export class VoiceAnalyzer {
       this.onRun?.({ start, end, duration, hz, slope, shape, ...verdict });
       if (!verdict.cat) continue;
       const loud = Math.max(...run.db) - this.floor;
-      const usual = this.pitchLog.length >= 3 ? median(this.pitchLog) : 0;
+      // What is known from earlier days counts before this session's few calls.
+      const usual = this.usualHz || (this.pitchLog.length >= 3 ? median(this.pitchLog) : 0);
       this.pitchLog.push(hz);
       if (this.pitchLog.length > 40) this.pitchLog.shift();
       this.meows = this.meows.filter((m) => m > end - 8000);

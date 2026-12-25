@@ -25,15 +25,30 @@ YAMNet (models/sound.tflite) 音の種類の判別
   Apache License 2.0.
   https://storage.googleapis.com/mediapipe-models/audio_classifier/yamnet/float32/1/yamnet.tflite
 
+RTMPose-Animal (AP-10K, 17 joints) (models/pose.tflite) 体の関節の位置
+  元の名前 rtm_animal_fp16.tflite。変更: ファイル名のみ。中身は配布元と同一です。
+  LiteRT 用の変換と公開: litert-community. Apache License 2.0.
+    https://huggingface.co/litert-community/RTMPose-Animal-AP10K-LiteRT
+  もとのモデル: RTMPose-m (MMPose). Copyright OpenMMLab. Apache License 2.0.
+    https://github.com/open-mmlab/mmpose
+    Jiang, T., Lu, P., Zhang, L., Ma, N., Han, R., Lyu, C., Li, Y., Chen, K. (2023).
+      RTMPose: Real-Time Multi-Person Pose Estimation based on MMPose. arXiv:2303.07399.
+  このモデルは AP-10K データセット（CC BY 4.0）で学習されています:
+    Yu, H., Xu, Y., Zhang, J., Zhao, W., Guan, Z., Tao, D. (2021).
+      AP-10K: A Benchmark for Animal Pose Estimation in the Wild.
+      NeurIPS 2021 Datasets and Benchmarks Track.
+    https://github.com/AlexTheBad/AP-10K
+
 Cat Facial Landmarks (CatFLW, 48 points)
-  models/face-box.tflite    （元の名前 cat_face_localizer.tflite）
   models/face-points.tflite （元の名前 cat_face_landmarks_full.tflite）
   作者 Hugo Cornellier. https://huggingface.co/hugocornellier/cat-face-landmarks
   ライセンス: Creative Commons Attribution-NonCommercial 4.0 International
   (CC BY-NC 4.0) https://creativecommons.org/licenses/by-nc/4.0/
   変更: ファイル名のみ。中身は配布元と同一です。
   非商用の利用に限られます。このアプリを広告・課金などの商用にする場合は、
-  この2ファイルを別のモデルに置き換える必要があります。
+  このファイルを別のモデルに置き換える必要があります。
+  版 2.0 から、顔の場所は体の関節（両目と鼻）から求めています。同じ配布元の
+  顔さがしのモデル（cat_face_localizer.tflite）は同梱していません。
   このモデルは CatFLW データセット（CC BY-NC 4.0）で学習されています:
     Martvel, G., Farhat, N., Shimshoni, I., Zamansky, A. (2023).
       CatFLW: Cat Facial Landmarks in the Wild Dataset. arXiv:2305.04232.
@@ -43,7 +58,6 @@ Cat Facial Landmarks (CatFLW, 48 points)
   Tech4Animals Lab, University of Haifa. https://github.com/martvelge/CatFLW
 
 Dog Facial Landmarks (DogFLW, 46 points)
-  models/dog-face-box.tflite    （元の名前 dog_face_localizer.tflite）
   models/dog-face-points.tflite （元の名前 dog_face_landmarks_full.tflite）
   作者 Hugo Cornellier. https://huggingface.co/hugocornellier/dog-face-landmarks
   ライセンス: Creative Commons Attribution-NonCommercial 4.0 International
@@ -55,6 +69,13 @@ Dog Facial Landmarks (DogFLW, 46 points)
       Shimshoni, I., Zamansky, A. (2025). DogFLW: Dog Facial Landmarks in the
       Wild Dataset. Scientific Reports 15, 21886.
   Tech4Animals Lab, University of Haifa. https://github.com/martvelge/DogFLW
+
+姿勢の見分け（posture-cat.js, posture-dog.js）
+  体の関節17点から姿勢の名前を出す小さな式で、数値はこのアプリが合わせたものです。
+  合わせるときと正しさを測るときに、Wikimedia Commons の姿勢別カテゴリの写真
+  （猫540枚・犬439枚を集め、そのうち猫419枚・犬358枚で式を合わせました。各写真の
+  ライセンスは Commons の各ページのとおり）を使いました。
+  写真そのものは、このアプリにも配信物にも含めていません。
 
 ■ 判定の根拠にした主な研究・猫（サインの意味と「根拠 強・中・弱」）
 
@@ -85,6 +106,38 @@ Dog Facial Landmarks (DogFLW, 46 points)
   診療指針
     Rodan ら (2011, 2022) AAFP/ISFM のネコにやさしい診療の指針
     Steagall ら (2022) ISFM 急性痛の管理の指針
+
+■ 返し方と、反応の見方の根拠にした主な研究
+
+  猫
+    Haywood ら (2021) Frontiers in Veterinary Science 8:714143.
+      手を差し出して猫に選ばせる・なでる途中で手を止める接し方（保護施設の猫100頭）
+    Ellis ら (2015) Appl. Anim. Behav. Sci. 173. なでられる場所による反応の違い
+    Humphrey ら (2020) Scientific Reports 10:16503; Humphrey ら (2020) Animals 10(12):2256.
+      人のゆっくりまばたきへの反応（18頭ずつ、3つの実験。何もしないときの回数も）
+    Saito ら (2019) Scientific Reports 9:5394; Saito & Shinozuka (2013) Animal Cognition 16(4).
+      自分の名前と飼い主の声の聞き分け
+    de Mouzon & Leboucher (2023) Animals 13(9):1528. 手の合図・目線と声の組み合わせ
+    Henning ら (2023) Animal Welfare 32:e9. 遊びと暮らしの質の調査
+    Bennett ら (2017) Behavioural Processes 141. まばたきは恐怖でも増える
+    Cats Protection「How to pet a cat」; Battersea Dogs & Cats Home の飼い主向け資料
+  犬
+    Téglás ら (2012) Current Biology 22(3); Kaminski ら (2011) Developmental Science 15(2).
+      目を合わせて呼びかけると、人の合図として受け取る
+    Benjamin & Slocombe (2018) Animal Cognition 21(3); Ben-Aderet ら (2017)
+      Proc. R. Soc. B 284:20162429. 犬に向けた話し方
+    Feuerbacher & Wynne (2015) Behavioural Processes 110. ほめ言葉より、なでられるほうを選ぶ
+    Kuhne ら (2012) Appl. Anim. Behav. Sci. 142; (2014) J. Vet. Behav. 9(3). なでる場所と反応
+    Rooney ら (2001) Animal Behaviour 61(4). 人のおじぎ・駆け出すしぐさと遊び
+    Dogs Trust「How to greet a dog」(2025); RSPCA「Understanding a dog's body language」
+    Canori ら (2025) Royal Society Open Science 12(2). 犬に「ゆっくりまばたき」を出さない理由
+  飼い主による評価の偏り（10回ずつ、なにもしない回と比べる理由）
+    Conzemius & Evans (2012) JAVMA 241(10). 世話をする人の思い込みによる改善の報告
+    Gruen ら (2014) J. Vet. Intern. Med. 28(2).
+
+  返し方の手順と「見る秒数」は、上の研究と団体の助言をもとにこのアプリが
+  決めたもので、論文の手順そのものではありません。アプリは動物に向けて
+  音を出しません。
 
 ■ 判定の根拠にした主な研究・犬
 

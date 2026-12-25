@@ -62,12 +62,15 @@ const median = (values) => {
  */
 export class DogFaceTrack {
   constructor() {
+    // How long a measurement counts, in ms. Longer where the face is only
+    // looked at every few seconds (main.js sets it).
+    this.span = 2500;
     this.recent = [];
     this.mouthSince = null;
   }
 
   add(m, t) {
-    this.recent = this.recent.filter((r) => r.t > t - 2500);
+    this.recent = this.recent.filter((r) => r.t > t - this.span);
     if (!m?.trusted) {
       // The face was lost: an open mouth is no longer being watched.
       if (!this.recent.length) this.mouthSince = null;
@@ -80,7 +83,7 @@ export class DogFaceTrack {
   }
 
   signs(t) {
-    const now = this.recent.filter((r) => r.t > t - 2500);
+    const now = this.recent.filter((r) => r.t > t - this.span);
     if (!now.length || this.mouthSince === null) return [];
     const mouth = median(now.map((r) => r.mouth));
     if (mouth < LIMITS.mouthOpen) return [];

@@ -31,19 +31,28 @@ export const sign = (part, label, strength, means, extra = {}) => ({
  * book: what one kind of animal's signs mean
  *   { STATES, SIGNS, ALERTS, loud: [sign ids], missing: [parts], painParts,
  *     line(state, has, lines), extra({ present, has, alert, alerts }) }
- * Returns read(signs) for that animal.
+ * Returns read(signs, tune) for that animal.
  *
  * signs: [{ id, confidence 0..1, source "auto" | "pick", detail }]
+ * tune: what has been learned about this one animal (self.js Tuning):
+ *   { signId: { state: factor } }. A factor never lowers what a sign says
+ *   about an unpleasant state, whatever is stored.
  * The reading: the state the signs point to (or none), how sure, the signs
  * for and against it, alerts, and what to do.
  */
 export function makeReader(book) {
-  const { STATES, SIGNS, ALERTS } = book;
+  const { STATES } = book;
   const NEGATIVE = Object.keys(STATES).filter((id) => !STATES[id].good);
-  return (signs) => read(signs, book, NEGATIVE);
+  return (signs, tune = null) => read(signs, book, NEGATIVE, tune);
 }
 
-function read(signs, { STATES, SIGNS, ALERTS, ...book }, NEGATIVE) {
+/** How much a sign counts for a state, for this animal. */
+export function factor(tune, sign, state, good) {
+  const f = tune?.[sign]?.[state] ?? 1;
+  return good ? f : Math.max(1, f);
+}
+
+function read(signs, { STATES, SIGNS, ALERTS, ...book }, NEGATIVE, tune) {
   const present = signs.filter((x) => SIGNS[x.id]);
   const has = (id) => present.some((x) => x.id === id);
   const totals = {};
@@ -51,7 +60,8 @@ function read(signs, { STATES, SIGNS, ALERTS, ...book }, NEGATIVE) {
   for (const sign of present) {
     const def = SIGNS[sign.id];
     for (const [state, weight] of Object.entries(def.means)) {
-      const amount = weight * (sign.confidence ?? 1);
+      const amount =
+        weight * (sign.confidence ?? 1) * factor(tune, sign.id, state, STATES[state].good);
       if (def.part === "scene") totals[state].scene += amount;
       else {
         totals[state].behaviour += amount;
@@ -137,6 +147,9 @@ function read(signs, { STATES, SIGNS, ALERTS, ...book }, NEGATIVE) {
   return {
     state,
     band,
+    // Every state's total, for choosing what to ask next (ask.js).
+    scores: Object.fromEntries(Object.keys(STATES).map((id) => [id, score(id)])),
+    tuned: !!tune && present.some((x) => tune[x.id]),
     label: state ? STATES[state].label : "",
     good: state ? STATES[state].good : null,
     line,

@@ -93,8 +93,7 @@ export const STATES = {
 // signs are found by the app itself.
 export const SIGNS = {
   // ---- voice ----
-  // A clear single call (confidence >= 0.8) can suggest attention.
-  meow: s("voice", "ニャー", "強", { asking: 1.875 }, { auto: true, note: "人に向けたニャーは注意を引く合図です。場面ごとの「単語」はありません。" }),
+  meow: s("voice", "ニャー", "強", { asking: 2 }, { auto: true, note: "人に向けたニャーは注意を引く合図です。場面ごとの「単語」はありません。" }),
   "meow-rising": s("voice", "語尾が上がるニャー", "中", { asking: 2 }, { auto: true, note: "ごはん待ちなど前向きな場面で多い鳴き方です（重なりも大きい）。" }),
   "meow-falling": s("voice", "語尾が下がるニャー", "中", { asking: 0.8, scared: 1.2 }, { auto: true, note: "病院の待合やキャリーの中など、不安な場面で多い鳴き方です。" }),
   "meow-long-low": s("voice", "長くて低いニャー", "中", { annoyed: 1.5, asking: 0.5 }, { auto: true, note: "嫌なものに向けた場面で多い鳴き方です。" }),
@@ -132,7 +131,15 @@ export const SIGNS = {
   "tail-puffed": s("tail", "毛が立って太くなっている", "弱", { scared: 2, angry: 2 }, { pick: true }),
 
   // ---- posture ----
-  stretched: s("posture", "横向きや仰向けで足を伸ばしている", "中", { relaxed: 3 }, { pick: true }),
+  // The four `auto` postures are named from the joints of the body
+  // (posture.js). Sitting, standing and a low body say little by themselves:
+  // they are shown as what was seen and decide what is asked next.
+  stretched: s("posture", "横向きや仰向けで寝そべっている", "中", { relaxed: 3 }, { auto: true, pick: true }),
+  curled: s("posture", "丸くなっている", "弱", { relaxed: 1 }, { auto: true, note: "眠るときや、寒いときの姿勢です。" }),
+  low: s("posture", "足をたたんで体を低くしている", "弱", {}, { auto: true, note: "前足を体の下にしまう香箱座りならくつろぎ、体を縮めて固くしているなら緊張や不調のことがあります。" }),
+  sitting: s("posture", "座っている", "弱", {}, { auto: true }),
+  upright: s("posture", "立っている・歩いている", "弱", {}, { auto: true }),
+  loaf: s("posture", "前足を体の下にしまっている（香箱座り）", "弱", { relaxed: 2 }, { pick: true, note: "すぐには動かないつもりの、落ち着いた姿勢です。" }),
   crouched: s("posture", "うずくまって体を小さくしている", "強", { scared: 2.5, unwell: 1.5 }, { pick: true, pain: true }),
   arched: s("posture", "背中を弓なりにして毛を逆立てている", "中", { angry: 2.5, scared: 2 }, { pick: true }),
   frozen: s("posture", "固まって動かない", "中", { scared: 2, unwell: 1 }, { pick: true, pain: true, note: "「おとなしい」と誤解されやすいサインです。" }),
@@ -161,6 +168,40 @@ export const SIGNS = {
   "scene-prey": s("scene", "窓の外の鳥や虫を見ている", "弱", { playful: 1.5, curious: 1 }, { pick: true }),
   "scene-strange": s("scene", "病院・キャリー・知らない人や猫", "中", { scared: 1.5, angry: 0.5 }, { pick: true }),
 };
+
+// What the app may ask the person, one question at a time (ask.js picks the
+// one whose answer would change the reading most). Each answer is a sign.
+// `when`: only asked while one of these signs holds; `unless`: not asked
+// while the app reads that part itself.
+export const QUESTIONS = [
+  {
+    id: "tail",
+    text: "しっぽは、どうしていますか？",
+    options: [["tail-up", "ぴんと上に立てている"], ["tail-lash", "横に大きく振っている"], ["tail-tucked", "体に巻きつけている・下げている"]],
+  },
+  {
+    id: "low",
+    when: ["low"],
+    text: "前足は、どうなっていますか？",
+    options: [["loaf", "体の下にしまっている"], ["crouched", "縮めて固くしている"]],
+  },
+  {
+    id: "ears",
+    unless: ["ears-forward", "ears-side", "ears-apart"],
+    text: "耳は、どちらを向いていますか？",
+    options: [["ears-forward", "立って前"], ["ears-side", "横（イカ耳）"], ["ears-flat", "後ろにぺたん"]],
+  },
+  {
+    id: "action",
+    text: "こんな動きは、ありますか？",
+    options: [["rubbing", "体をこすりつけてくる"], ["kneading", "前足でふみふみ"], ["belly-up", "おなかを見せて転がる"], ["twitch", "背中がぴくぴく波打つ"]],
+  },
+  {
+    id: "scene",
+    text: "いま、どんな場面ですか？",
+    options: [["scene-petting", "なでている"], ["scene-food", "ごはんの前"], ["scene-play", "遊んでいる"], ["scene-strange", "知らない人や場所"]],
+  },
+];
 
 /** The sign ids one voice event stands for. */
 export function voiceSigns(event) {

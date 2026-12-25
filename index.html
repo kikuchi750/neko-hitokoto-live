@@ -9,9 +9,11 @@
     <meta name="theme-color" content="#FBF3E4" />
     <meta
       name="description"
-      content="猫や犬の声・顔・しっぽ・姿勢のサインから、いまの気持ちの手がかりを読み取ります。"
+      content="猫や犬の声・顔・姿勢のサインから、いまの気持ちの手がかりと返し方を出し、返したあとの反応を見ます。"
     />
     <link rel="icon" href="icon.svg" />
+    <link rel="apple-touch-icon" href="icon-180.png" />
+    <link rel="manifest" href="manifest.webmanifest" />
     <title>ねこのひとこと</title>
     <link rel="stylesheet" href="style.css" />
     <script type="module" src="main.js"></script>
@@ -59,35 +61,36 @@
             <svg width="24" height="20" aria-hidden="true"><use href="#dog-head" /></svg>いぬ
           </button>
         </div>
-        <h1 data-for="cat">猫のサインを、<br />いっしょに読もう。</h1>
-        <h1 data-for="dog">犬のサインを、<br />いっしょに読もう。</h1>
+        <h1 data-for="cat">猫のサインを読んで、<br />返してみよう。</h1>
+        <h1 data-for="dog">犬のサインを読んで、<br />返してみよう。</h1>
         <p data-for="cat">
-          声・耳・目・口はアプリが、しっぽと姿勢はあなたが見ます。研究をもとに、いまの気持ちの手がかりを出します。
+          声・耳・目・口・姿勢はアプリが読み、見えないことは1つずつ聞きます。研究をもとに、気持ちの手がかりと返し方を出し、返したあとの反応を見ます。
         </p>
         <p data-for="dog">
-          声と口はアプリが、耳・しっぽ・姿勢はあなたが見ます。研究をもとに、いまの気持ちの手がかりを出します。
+          声・口・姿勢はアプリが読み、見えないことは1つずつ聞きます。研究をもとに、気持ちの手がかりと返し方を出し、返したあとの反応を見ます。
         </p>
         <ul class="reads">
           <li>
-            <svg class="paw" width="30" height="30" aria-hidden="true"><use href="#paw" /></svg>
-            <p data-for="cat"><b>アプリが読む</b>鳴き声・耳の向き・目・口</p>
-            <p data-for="dog"><b>アプリが読む</b>吠え方・うなり声・鼻鳴き・口の開き</p>
+            <p data-for="cat"><b>アプリが読む</b>鳴き声・耳・目・口・姿勢</p>
+            <p data-for="dog"><b>アプリが読む</b>吠え方・うなり声・口・姿勢</p>
           </li>
           <li>
-            <svg class="paw" width="30" height="30" aria-hidden="true"><use href="#paw" /></svg>
-            <p data-for="cat"><b>あなたが選ぶ</b>しっぽ・姿勢・動き・場面</p>
-            <p data-for="dog"><b>あなたが選ぶ</b>耳・目・しっぽ・姿勢・動き・場面</p>
+            <p data-for="cat"><b>アプリが聞く</b>しっぽ・動き・場面</p>
+            <p data-for="dog"><b>アプリが聞く</b>耳・しっぽ・しぐさ・場面</p>
           </li>
           <li>
-            <svg class="paw" width="30" height="30" aria-hidden="true"><use href="#paw" /></svg>
-            <p><b>いっしょに数える</b>眠っているときの呼吸</p>
+            <p data-for="cat"><b>返して、反応を見る</b>手を差し出す・まばたき・名前</p>
+            <p data-for="dog"><b>返して、反応を見る</b>名前を呼ぶ・しゃがんで待つ</p>
+          </li>
+          <li>
+            <p><b>きろくに残す</b>読み取り・やりとり・寝息の回数</p>
           </li>
         </ul>
       </section>
 
       <footer class="actions">
         <p id="error" role="alert"></p>
-        <p id="detail"></p>
+        <p id="detail" class="detail"></p>
         <button id="copy" class="ghost" hidden>診断情報をコピー</button>
         <button id="start" class="cta">
           <svg
@@ -103,6 +106,7 @@
             <path d="m15 10 6-3v10l-6-3Z" /></svg
           >カメラで読む
         </button>
+        <button id="home-diary" class="ghost">きろくを見る</button>
         <label class="ghost file"
           >保存した動画で試す<input
             id="file"
@@ -111,7 +115,7 @@
             class="sr"
         /></label>
         <small
-          >映像・音声は端末の中だけで処理します。保存も送信もしません。<br />初回は読み取り用データ（約24MB＋顔用40MB）を取得します。Wi-Fi推奨。</small
+          >映像と音声は端末の中だけで処理し、保存も送信もしません。きろくは数字と選んだサインだけを、この端末に残します。<br />初回は読み取り用データ（約24MB＋体と顔用50MB）を取得します。Wi-Fi推奨。2回目からは通信なしでも開けます。</small
         >
         <a class="link" href="licenses/THIRD-PARTY.txt">ライセンス・出典</a>
       </footer>
@@ -129,7 +133,10 @@
           <span class="sense" id="sense-body" data-state="off">体</span>
           <span class="sense" id="sense-face" data-state="off">顔</span>
         </div>
-        <button id="end" class="glass">おわる</button>
+        <div class="corner">
+          <button id="open-health" class="glass">状態</button
+          ><button id="end" class="glass">おわる</button>
+        </div>
       </header>
       <progress id="loading" max="1" value="0" hidden></progress>
       <button id="notice" class="glass" hidden></button>
@@ -140,24 +147,31 @@
         <div class="tray">
           <section id="reading" class="card" aria-live="polite">
             <p class="meta">
-              <span id="band" class="chip"></span><span id="state"></span>
+              <span id="band" class="chip"></span><span id="state"></span
+              ><button id="open-why" class="more">どうして？</button>
             </p>
             <p id="caution" hidden></p>
             <ul id="chips" class="chips"></ul>
             <p id="hint"></p>
           </section>
+          <!-- One thing at a time: a question, the reply being watched, or its result. -->
+          <section id="turn" class="turn" aria-live="polite" hidden></section>
           <nav class="tools">
             <button id="open-signs">
               <svg class="paw" width="24" height="24" aria-hidden="true"><use href="#paw" /></svg
-              >サインを選ぶ<span id="picked" class="count" hidden></span>
+              >サイン<span id="picked" class="count" hidden></span>
             </button>
-            <button id="open-why">
+            <button id="open-reply">
               <svg class="paw" width="24" height="24" aria-hidden="true"><use href="#paw" /></svg
-              >どうして？
+              >返す
             </button>
             <button id="open-breath">
               <svg class="paw" width="24" height="24" aria-hidden="true"><use href="#paw" /></svg
               >呼吸
+            </button>
+            <button id="open-diary">
+              <svg class="paw" width="24" height="24" aria-hidden="true"><use href="#paw" /></svg
+              >きろく
             </button>
           </nav>
         </div>
@@ -170,8 +184,8 @@
         <button class="ghost round" data-close aria-label="閉じる">×</button>
       </header>
       <p class="lead">
-        <span data-for="cat">しっぽ・姿勢・動きは、</span
-        ><span data-for="dog">耳・しっぽ・姿勢・動きは、</span
+        <span data-for="cat">しっぽ・動き・場面は、</span
+        ><span data-for="dog">耳・しっぽ・しぐさ・場面は、</span
         >あなたの目がいちばん確かです。選んだサインは2分間、読み取りに使います。「強・中・弱」は研究での根拠の強さです。
       </p>
       <div id="sign-groups"></div>
@@ -189,6 +203,33 @@
       <div id="why-body"></div>
     </dialog>
 
+    <dialog id="reply" class="sheet" aria-labelledby="reply-title">
+      <header>
+        <h2 id="reply-title">返してみる</h2>
+        <button class="ghost round" data-close aria-label="閉じる">×</button>
+      </header>
+      <p class="lead">
+        アプリは音を出しません。返すのはあなたで、アプリはそのあとの<span data-for="cat">猫</span
+        ><span data-for="dog">犬</span
+        >の動きを見て、起きたことを伝えます。
+      </p>
+      <div id="reply-body"></div>
+      <small
+        >顔を近づけない・抱きしめない・追いかけない。お子さんは大人と一緒に。反応がなくても、失敗ではありません。</small
+      >
+    </dialog>
+
+    <dialog id="correct" class="sheet" aria-labelledby="correct-title">
+      <header>
+        <h2 id="correct-title">どれに近かったですか</h2>
+        <button class="ghost round" data-close aria-label="閉じる">×</button>
+      </header>
+      <p class="lead">
+        選ぶと、この子のサインの読み方を少し調整します。いやがる・こわがる・痛みのサインを弱めることはありません。
+      </p>
+      <div id="correct-body" class="picks"></div>
+    </dialog>
+
     <dialog id="breath" class="sheet" aria-labelledby="breath-title">
       <header>
         <h2 id="breath-title">眠っているときの呼吸を数える</h2>
@@ -197,18 +238,49 @@
       <p class="lead">
         <span data-for="cat">猫</span
         ><span data-for="dog">犬</span
-        >が眠っているときに、胸やおなかが上がるたびに下のボタンを押します。30秒数えます。1分30回未満が正常の範囲です。
+        >がぐっすり眠っているときに、胸やおなかが上がるたびに下のボタンを押します。30秒数えます。1分30回未満が正常の範囲です。
       </p>
       <button id="tap" class="tap">
         <span id="tap-count">0</span><small id="tap-label">押して開始</small>
       </button>
       <p id="breath-result" aria-live="polite"></p>
+      <small
+        >寝入ってしばらくたち、ぴくぴく動いていないときに数えます。<span data-for="cat"
+          >ゴロゴロ言っているときは数えません。</span
+        ><span data-for="dog">ハアハアしているときは数えません。</span
+        >回数は「きろく」に残り、ふだんとの違いが分かるようになります。</small
+      >
       <small data-for="cat"
         >健康な猫141匹を自宅で計測した研究にもとづく目安です。診断ではありません。</small
       >
       <small data-for="dog"
         >健康な犬114頭を自宅で計測した研究（平均は1分13回）と、大学病院の飼い主向けの目安（30回）にもとづきます。診断ではありません。</small
       >
+    </dialog>
+
+    <dialog id="diary" class="sheet" aria-labelledby="diary-title">
+      <header>
+        <h2 id="diary-title">
+          <span data-for="cat">ねこ</span><span data-for="dog">いぬ</span>のきろく
+        </h2>
+        <button class="ghost round" data-close aria-label="閉じる">×</button>
+      </header>
+      <p class="lead">
+        この端末の中にだけ残しています（数字と、選んだサインだけ）。映像と音声は保存も送信もしません。
+      </p>
+      <div id="diary-body"></div>
+    </dialog>
+
+    <dialog id="health" class="sheet" aria-labelledby="health-title">
+      <header>
+        <h2 id="health-title">読み取りの状態</h2>
+        <button class="ghost round" data-close aria-label="閉じる">×</button>
+      </header>
+      <p class="lead">いま動いているものと、動いていないものです。</p>
+      <ul id="health-body" class="facts"></ul>
+      <p id="health-note" class="lead"></p>
+      <button id="copy-health" class="ghost wide">診断情報をコピー</button>
+      <p id="health-detail" class="detail"></p>
     </dialog>
 
     <dialog id="guide" class="sheet" aria-labelledby="guide-title">
@@ -220,13 +292,16 @@
         <h3>使い方</h3>
         <ol>
           <li>
-            カメラとマイクを許可して、猫1匹を映します。顔が正面から見えると、耳・目・口を自動で読みます。
+            カメラとマイクを許可して、猫1匹を映します。鳴き声・耳・目・口・姿勢は、アプリが自動で読みます。顔は正面から、姿勢は体全体が映ると読めます。
           </li>
           <li>
-            しっぽ・姿勢・動きは自動では読めません。「サインを選ぶ」で、見えたものを選んでください。
+            しっぽや場面など、アプリから見えないことは、画面に出る質問に答えて教えてください。「サイン」からも選べます。
           </li>
           <li>
-            「どうして？」で、根拠になったサイン・まだ見えていない部位・どう返すとよいかを確認できます。
+            「返す」で、いまの様子に合う返し方を試せます。アプリは音を出しません。返すのはあなたで、アプリはそのあとの反応（顔の向き・近づく・離れる・耳・目・声）を見て、起きたことを伝えます。
+          </li>
+          <li>
+            「合っている／ちがう」の答え合わせ、やりとり、眠っているときの呼吸の回数は「きろく」に残り、この子に合わせた読み方に生かします。
           </li>
         </ol>
         <h3>知っておいてほしいこと</h3>
@@ -241,10 +316,22 @@
             ゴロゴロは痛みやストレスでも出ます。サインが見えないことは、痛みや不調がない証拠にはなりません。
           </li>
           <li>
-            これは診断ではありません。口を開けた呼吸、トイレで力む、動かない・食べないなどが見られたら、動物病院に相談してください。
+            うなる・シャーと言う・耳を伏せる・固まる・逃げる・眠っているときは、返し方を出しません。離れて静かに待つのが、いちばん確かな返し方です。
+          </li>
+          <li>
+            返したあとに反応がなくても、失敗ではありません。聞こえていても動かないことは、よくあります。返し方がこの子に合うかどうかは、「なにもせず見守る」回と比べて、それぞれ10回たってから伝えます。
+          </li>
+          <li>
+            姿勢の自動読み取りは、公開されている写真で確かめました。アプリが姿勢を言えたのは写真の5〜6割で、そのときの正しさは約88%でした。自信がないときは、何も言いません。実際の動画での正しさは、まだ測れていません。
           </li>
           <li>
             顔の読み取りは正面に近い顔だけが対象です。暗い場所、遠い猫、横顔では読みません。
+          </li>
+          <li>
+            お子さんが使うときは、大人と一緒に。顔を近づけない、抱きしめない、追いかけない。
+          </li>
+          <li>
+            これは診断ではありません。病気かどうかは、このアプリでは分かりません。口を開けた呼吸、トイレで力む、動かない・食べないなどが見られたら、動物病院に相談してください。
           </li>
         </ul>
       </div>
@@ -252,13 +339,16 @@
         <h3>使い方</h3>
         <ol>
           <li>
-            カメラとマイクを許可して、犬1匹を映します。吠え方・うなり声・鼻鳴きを聞き取り、顔が正面から見えると口の開きを読みます。
+            カメラとマイクを許可して、犬1匹を映します。吠え方・うなり声・鼻鳴き・口の開き・姿勢は、アプリが自動で読みます。顔は正面から、姿勢は体全体が映ると読めます。
           </li>
           <li>
-            耳・しっぽ・姿勢・動きは自動では読めません。「サインを選ぶ」で、見えたものを選んでください。
+            耳・しっぽ・しぐさ・場面など、アプリから見えないことは、画面に出る質問に答えて教えてください。「サイン」からも選べます。
           </li>
           <li>
-            「どうして？」で、根拠になったサイン・まだ見えていない部位・どう返すとよいかを確認できます。
+            「返す」で、いまの様子に合う返し方を試せます。アプリは音を出しません。返すのはあなたで、アプリはそのあとの反応（顔の向き・近づく・離れる・声）を見て、起きたことを伝えます。
+          </li>
+          <li>
+            「合っている／ちがう」の答え合わせ、やりとり、眠っているときの呼吸の回数は「きろく」に残り、この子に合わせた読み方に生かします。
           </li>
         </ol>
         <h3>知っておいてほしいこと</h3>
@@ -276,10 +366,22 @@
             鼻をなめる・あくび・目をそらすなどの小さなサインは、飼い主でも見落としやすく、ひとつだけでは意味を決められません。うなり声は大事な警告です。
           </li>
           <li>
+            うなる・歯を見せる・固まる・しっぽを巻く・逃げる・食べている・眠っているときは、返し方を出しません。離れて静かに待つのが、いちばん確かな返し方です。
+          </li>
+          <li>
+            返したあとに反応がなくても、失敗ではありません。返し方がこの子に合うかどうかは、「なにもせず見守る」回と比べて、それぞれ10回たってから伝えます。
+          </li>
+          <li>
+            姿勢の自動読み取りは、公開されている写真で確かめました。アプリが姿勢を言えたのは写真の約7割で、そのときの正しさは約94%でした。自信がないときは、何も言いません。実際の動画での正しさは、まだ測れていません。
+          </li>
+          <li>
             耳の形は犬種で大きく違うため、耳は自動では読みません。顔の読み取りは正面に近い顔だけが対象です。
           </li>
           <li>
-            これは診断ではありません。吐こうとして出ない、息が苦しそう、激しいハアハアが止まらない、おしっこが出ないなどが見られたら、すぐ動物病院に連絡してください。
+            お子さんが使うときは、大人と一緒に。顔を近づけない、抱きしめない、追いかけない。
+          </li>
+          <li>
+            これは診断ではありません。病気かどうかは、このアプリでは分かりません。吐こうとして出ない、息が苦しそう、激しいハアハアが止まらない、おしっこが出ないなどが見られたら、すぐ動物病院に連絡してください。
           </li>
         </ul>
       </div>

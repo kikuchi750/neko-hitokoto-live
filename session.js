@@ -3,7 +3,7 @@
 // decide what any of it means.
 import { animals } from "./body.js";
 import { fastSimdSupported, loadAssets, simdSupported } from "./assets.js";
-import { FaceReader } from "./faces.js";
+import { Reader, faceEvery, faceFromJoints, faceTurn } from "./reader.js";
 
 const BASE = new URL("./", import.meta.url).href;
 
@@ -37,8 +37,8 @@ const WATCH = [
   "laptop",
   "cell phone",
 ];
-// ---- the graphics chip, used for the face networks when it works ----
-// It is about fifty times faster there, but on some phones that path is
+// ---- the graphics chip, used for the body and face networks when it works ----
+// They are many times faster there, but on some phones that path is
 // unproven. A session that used it and never ended properly probably died
 // there, so the next sessions use the processor instead.
 const GPU_KEY = "neko-gpu";
@@ -94,8 +94,11 @@ export class Session {
   /**
    * handlers: status(text), progress(fraction or null), frame({t, objects, ms}),
    * scores({scores, t}), block(pcm, t), level(0..1), notice(kind or null),
-   * faceState("loading" | "ready" | "off", fraction),
-   * face({t, points, measure, view}), ended(code, error)
+   * bodyState("loading" | "body" | "ready" | "body-only" | "off", fraction):
+   *   the networks that read the body and the face ("body": the face one is
+   *   still being prepared; "body-only": it failed, the body is still read),
+   * body({t, view, box, joints, points, measure}): one look at the animal,
+   * ended(code, error)
    */
   constructor(video, handlers) {
     this.video = video;
@@ -116,7 +119,7 @@ export class Session {
 
   /**
    * pet: how the face of the animal being read is measured
-   *   { face: { box, points (model paths), count (landmarks), measure } }
+   *   { face: { points (model path), count (landmarks), fit, measure } }
    */
   async start(source, pet) {
     if (this.run) return;
@@ -127,6 +130,7 @@ export class Session {
       ring: new Float32Array(RATE * 3),
       blocks: 0,
       lastBlock: 0,
+      speed: {}, // ms of the last look, body reading and face reading
     });
     const live = () => this.run === r;
     note("start", source.type);
@@ -210,7 +214,7 @@ export class Session {
         .catch(() => {});
       note("live", `vision ${r.visionOk} audio ${r.audioOk}`);
       this.h.status("");
-      if (r.visionOk && source.face !== false) this.startFace(r);
+      if (r.visionOk && source.face !== false) this.startBody(r);
     } catch (e) {
       if (!live()) return this.release(r);
       const code =
@@ -443,18 +447,22 @@ export class Session {
         h: d.boundingBox.height / ch,
       }));
       const ms = performance.now() - t;
+      r.speed.look = ms;
       r.lookErrors = 0;
-      // The largest one, in pixels of the video, is where the face is sought.
+      // The largest one, in pixels of the video, is the animal that is read.
+      // A look that misses it keeps the place it was last found in; the body
+      // is read there for a moment longer (readBody).
       const found = animals(objects)[0];
-      r.subject = found && {
-        t,
-        box: {
-          x: rect.x + found.x * rect.w,
-          y: rect.y + found.y * rect.h,
-          w: found.w * rect.w,
-          h: found.h * rect.h,
-        },
-      };
+      if (found)
+        r.subject = {
+          t,
+          box: {
+            x: rect.x + found.x * rect.w,
+            y: rect.y + found.y * rect.h,
+            w: found.w * rect.w,
+            h: found.h * rect.h,
+          },
+        };
       this.h.frame({ t, objects, ms });
       return ms;
     } catch (e) {
@@ -471,91 +479,159 @@ export class Session {
   }
 
   /**
-   * Loads the face reader once the session is live (it is a large download
-   * and everything else works without it), then keeps reading the face.
+   * Loads the networks that read the body and the face once the session is
+   * live (a large download, and everything else works without them), then
+   * keeps reading. The body is read as soon as its network is ready; the face
+   * joins when its own has arrived.
    */
-  async startFace(r) {
+  async startBody(r) {
     const live = () => this.run === r;
     try {
       const name = `litert_wasm${(await fastSimdSupported()) ? "" : "_compat"}_internal`;
-      const paths = [
-        `lib/litert/${name}.wasm`,
-        r.pet.face.box,
-        r.pet.face.points,
-      ];
-      this.h.faceState("loading", 0);
+      const paths = {
+        runtime: `lib/litert/${name}.wasm`,
+        pose: "models/pose.tflite",
+        points: r.pet.face.points,
+      };
+      this.h.bodyState("loading", 0);
       const files = await loadAssets(
-        paths,
-        (f) => live() && this.h.faceState("loading", f),
+        Object.values(paths),
+        (f) => live() && this.h.bodyState("loading", f),
         r.abort.signal,
       );
       if (!live()) return;
-      const reader = new FaceReader(r.pet.face.count);
-      const accelerators = await reader.start(
+      const reader = new Reader();
+      await reader.start(
         BASE,
-        {
-          loader: name + ".js",
-          wasm: files[paths[0]],
-          box: files[paths[1]],
-          points: files[paths[2]],
-          gpu: gpuAllowed(),
-        },
+        { loader: name + ".js", wasm: files[paths.runtime], gpu: gpuAllowed() },
         r.abort.signal,
       );
       if (!live()) return reader.stop();
-      r.face = reader;
-      r.faceGpu = accelerators.includes("webgpu");
-      if (r.faceGpu) saveGpuState({ open: true });
-      note("face", accelerators.join("+"));
-      this.h.faceState("ready");
-      this.readFace(r);
+      r.reader = reader;
+      const pose = await reader.load("pose", files[paths.pose]);
+      if (!live()) return;
+      this.usedGpu(r, pose);
+      note("body", pose);
+      this.h.bodyState("body");
+      this.readBody(r);
+      const points = await reader.load("points", files[paths.points]);
+      if (!live()) return;
+      this.usedGpu(r, points);
+      note("face", points);
+      this.h.bodyState("ready");
     } catch (e) {
       if (!live()) return;
-      note("face-failed", e);
-      this.h.faceState("off");
+      note("body-failed", e);
+      // The body may already be read; only the part that failed is lost.
+      if (!r.reader?.has("pose")) {
+        r.reader?.stop();
+        r.reader = null;
+        this.h.bodyState("off");
+      } else this.h.bodyState("body-only");
     }
   }
+  /** Remembers that this session runs a network on the graphics chip. */
+  usedGpu(r, accelerator) {
+    if (accelerator !== "webgpu" || r.gpu) return;
+    r.gpu = true;
+    saveGpuState({ open: true });
+  }
 
-  /** One face reading after the other, as fast as the device manages. */
-  async readFace(r) {
-    if (this.run !== r || !r.face) return;
+  /**
+   * One look at the body and, when its turn has come, at the face.
+   *
+   * The body is read on every look. The face network takes seconds where it
+   * has to run on the processor (iPhones): there it gets at most half of the
+   * time, and the body is read on its own in between, so that a slow face
+   * does not keep the posture from being followed.
+   *
+   * Reports { t, view, box, joints, points, measure, faceEvery }:
+   *   measure    undefined: the face was left out this time; null: it was
+   *              looked for and could not be read
+   *   faceEvery  ms from one look at the face to the next, as things stand
+   */
+  async readBody(r) {
+    if (this.run !== r || !r.reader) return;
     const v = this.video;
     const view = visibleRect(v);
     const t = performance.now();
     let wait = 400;
-    let report = { t, points: null, measure: null, view };
+    const report = { t, view, box: null, joints: null, points: null, measure: null, faceEvery: r.faceEvery || faceEvery() };
     if (view && r.subject && t - r.subject.t < 1200 && !document.hidden) {
       try {
-        const result = await r.face.read(v, v.videoWidth, v.videoHeight, r.subject.box);
+        const vw = v.videoWidth;
+        const vh = v.videoHeight;
+        // Every pass of this look reads the same instant of the video.
+        const still = r.reader.freeze(v, vw, vh);
+        const box = r.subject.box;
+        const pose = await r.reader.pose(still, vw, vh, box);
         if (this.run !== r) return;
+        report.box = box;
+        report.joints = pose.joints;
+        r.speed.body = pose.ms;
         const took = performance.now() - t;
-        if (result?.points) {
-          report.points = result.points;
-          report.measure = r.pet.face.measure(result.points, result.apart);
+        if (!r.bodyTimed) {
+          r.bodyTimed = true;
+          note("body-time", `${Math.round(took)}ms`);
         }
-        report.ms = took;
-        r.faceErrors = 0;
-        if (!r.faceTimed) {
-          r.faceTimed = true;
-          note("face-time", `${Math.round(took)}ms`);
+        // The face is sought where the body network found the eyes and nose.
+        const where = r.reader.has("points") && faceFromJoints(pose.joints, r.pet.face.fit);
+        // After a look at the face, the body has the worker for as long as
+        // that look took.
+        if (where && !faceTurn(performance.now(), r.faceEnd, r.faceTook)) report.measure = undefined;
+        else if (where) {
+          const began = performance.now();
+          const face = await r.reader.face(still, vw, vh, where, r.pet.face.count);
+          if (this.run !== r) return;
+          report.points = face.points;
+          report.measure = r.pet.face.measure(face.points, face.apart);
+          r.speed.face = face.ms;
+          r.faceEnd = performance.now();
+          r.faceTook = r.faceEnd - began;
+          r.faceEvery = report.faceEvery = faceEvery(r.faceTook);
+          if (!r.faceTimed) {
+            r.faceTimed = true;
+            note("face-time", `${Math.round(r.faceTook)}ms`);
+          }
         }
-        // Leave the processor at least as much time as a reading took.
-        wait = Math.max(300, took);
+        r.bodyErrors = 0;
+        // Leave the processor at least as much time as the look at the body took.
+        wait = Math.max(250, took);
       } catch (e) {
         if (this.run !== r) return;
-        r.faceErrors = (r.faceErrors || 0) + 1;
-        if (r.faceErrors === 1) note("face-read-failed", e);
-        if (r.faceErrors > 5) {
-          r.face.stop();
-          r.face = null;
-          note("face", "disabled after repeated failures");
-          this.h.faceState("off");
+        r.bodyErrors = (r.bodyErrors || 0) + 1;
+        if (r.bodyErrors === 1) note("body-read-failed", e);
+        if (r.bodyErrors > 5) {
+          r.reader.stop();
+          r.reader = null;
+          note("body", "disabled after repeated failures");
+          this.h.bodyState("off");
           return;
         }
       }
     }
-    this.h.face(report);
-    r.faceTimer = setTimeout(() => this.readFace(r), wait);
+    this.h.body(report);
+    r.bodyTimer = setTimeout(() => this.readBody(r), wait);
+  }
+
+  /**
+   * What is working, for the status sheet:
+   * { camera, sound, look, body, face } with speeds in ms where known.
+   */
+  health() {
+    const r = this.run;
+    if (!r) return null;
+    const net = (kind) => {
+      const how = r.reader?.loaded[kind];
+      return how ? { on: true, how, ms: r.speed[kind === "pose" ? "body" : "face"] } : { on: false };
+    };
+    return {
+      camera: !!r.visionOk,
+      sound: !!r.audioOk,
+      look: r.speed.look,
+      body: net("pose"),
+      face: net("points"),
+    };
   }
 
   stop(code = "", error = null) {
@@ -579,10 +655,10 @@ export class Session {
     clearInterval(r.watchdog);
     clearInterval(r.fileTimer);
     clearTimeout(r.lookTimer);
-    clearTimeout(r.faceTimer);
-    r.face?.stop();
-    if (r.faceGpu) saveGpuState({});
-    r.faceGpu = false;
+    clearTimeout(r.bodyTimer);
+    r.reader?.stop();
+    if (r.gpu) saveGpuState({});
+    r.gpu = false;
     r.worker?.terminate();
     try {
       r.detector?.close();
@@ -598,6 +674,6 @@ export class Session {
     if (r.fileUrl?.startsWith("blob:")) URL.revokeObjectURL(r.fileUrl);
     r.ring.fill(0);
     r.worker = r.detector = r.stream = r.mic = r.micSource = r.lock = null;
-    r.face = r.subject = null;
+    r.reader = r.subject = null;
   }
 }
