@@ -99,11 +99,19 @@ export function features(joints, box) {
 }
 
 /**
- * model: { labels, mean, scale, weights (one row per label), bias }.
+ * model: { labels, mean, scale, hidden?: { weights, bias }, weights (one row
+ * per label), bias }. With `hidden`, the numbers pass through one layer of
+ * units first, which lets postures be told apart by more than straight lines.
  * Returns the chance of every label, e.g. { sitting: 0.7, standing: 0.2, ... }.
  */
 export function chances(values, model) {
-  const z = values.map((v, i) => (v - model.mean[i]) / model.scale[i]);
+  let z = values.map((v, i) => (v - model.mean[i]) / model.scale[i]);
+  if (model.hidden) {
+    const from = z;
+    z = model.hidden.weights.map((row, a) =>
+      Math.tanh(row.reduce((s, w, i) => s + w * from[i], model.hidden.bias[a])),
+    );
+  }
   const scores = model.weights.map((row, k) => row.reduce((s, w, i) => s + w * z[i], model.bias[k]));
   const top = Math.max(...scores);
   const e = scores.map((s) => Math.exp(s - top));

@@ -43,7 +43,9 @@ export const PETS = {
       model: catPosture,
       names: {
         lying: { id: "stretched", least: 0.7 },
-        curled: { id: "curled", least: 0.7 },
+        // Curled up is the posture most often mistaken (for lying stretched
+        // out), so it has to be surer before it is said.
+        curled: { id: "curled", least: 0.8 },
         low: { id: "low", least: 0.7 },
         sitting: { id: "sitting", least: 0.7 },
         upright: { id: "upright", least: 0.7 },
@@ -103,9 +105,11 @@ export const PETS = {
     posture: {
       model: dogPosture,
       names: {
-        playbow: { id: "play-bow", least: 0.75 },
+        // A running dog can look like a bow in one picture, and the bow is a
+        // strong sign: it is only said when the sorting is almost certain.
+        playbow: { id: "play-bow", least: 0.95 },
         rest: { id: "resting", least: 0.7 },
-        down: { id: "down", least: 0.7 },
+        down: { id: "down", least: 0.8 },
         sitting: { id: "sitting", least: 0.7 },
         upright: { id: "upright", least: 0.7 },
       },

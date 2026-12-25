@@ -4,7 +4,7 @@
 //
 // build.mjs writes the list of files and a version made from their contents
 // into the two lines below.
-const VERSION = "244b62ef016d";
+const VERSION = "dc31dd3cec36";
 const FILES = ["ask.js","assets.js","assets.json","bark.js","board.js","body.js","cat.js","chart.js","diary.js","dog.js","dogface.js","expression.js","hear.js","icon-180.png","icon-192.png","icon-512.png","icon.svg","index.html","lib/audio_bundle.js","lib/audio_wasm_internal.js","lib/audio_wasm_nosimd_internal.js","lib/litert/index.js","lib/litert/litert_wasm_compat_internal.js","lib/litert/litert_wasm_internal.js","lib/litert/wasm-utils.js","lib/vision_bundle.js","lib/vision_wasm_internal.js","lib/vision_wasm_nosimd_internal.js","licenses/Apache-2.0.txt","licenses/THIRD-PARTY.txt","listen.js","main.js","manifest.webmanifest","nets.js","pets.js","posture-cat.js","posture-dog.js","posture.js","read.js","reader.js","reply.js","self.js","session.js","style.css","voice.js"];
 
 const CACHE = "hitokoto-shell-" + VERSION;
